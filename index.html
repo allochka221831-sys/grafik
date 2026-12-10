@@ -636,7 +636,7 @@ function updStatus(tbId,stId,cur,remMin,nowMs){
   tb.querySelectorAll('td.bn').forEach(c=>curB.add(c.textContent.trim()));
   if(!ed){prevB[tbId].forEach(q=>{if(!curB.has(q))turnedOn[tbId][q]=nowMs+300000;});curB.forEach(q=>delete turnedOn[tbId][q]);}
   prevB[tbId].clear();curB.forEach(q=>prevB[tbId].add(q));
-  let html="",const curRow=getRow(tb,cur);
+  let html="";const curRow=getRow(tb,cur);
   if(curB.size>0&&curRow){
     const hdr=[...tb.querySelectorAll('th:not(.tc)')].map(th=>th.textContent.trim()),curCells=curRow.querySelectorAll('td:not(.tc)');
     let details=[],activeEnd={};
