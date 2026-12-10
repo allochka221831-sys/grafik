@@ -274,32 +274,114 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
 </div>
 <script>
 let ed=0,tl='paint',au=1,siteMode="0",evtMode="0",taps=0,tapT=null,curDay=0,fxTimer=null,apBackup="";
-let tbCfg={on:0,s:26,e:32,mask:"111111",q:""};
+let tbCfg={on:0,s:26,e:32,mask:'111111',q:''};
+let yelCfg={on:0,mode:'both',q:''};
+let spdCfg={val:1,mode:'all',q:''};
 const ALL_Q=["1.1","1.2","2.1","2.2","3.1","3.2","4.1","4.2","5.1","5.2","6.1","6.2"];
 let isOwner=(location.search.includes('admin=1')||localStorage.getItem('gpo_owner')==='1');
 function fmtD(o){const d=new Date();d.setDate(d.getDate()+o);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();}
-document.getElementById('tab0').textContent="📅 Сегодня ("+fmtD(0)+")";
-document.getElementById('tab1').textContent="📅 Завтра ("+fmtD(1)+")";
-function showOwnerBtns(){isOwner=true;try{localStorage.setItem('gpo_owner','1');}catch(e){}['famBtn','bE','ownLockBtn'].forEach(i=>document.getElementById(i).classList.remove('hid'));}
+(function injectUpgradeUI(){
+  const t0=document.getElementById('tab0'),t1=document.getElementById('tab1');
+  if(t0&&t1){
+    t0.textContent="Сегодня ("+fmtD(0)+")";
+    t1.textContent="Завтра ("+fmtD(1)+")";
+    if(!document.getElementById('tab_1')){
+      const bPrev=document.createElement('button');
+      bPrev.id='tab_1';bPrev.className=t0.className;bPrev.textContent="Вчера ("+fmtD(-1)+")";
+      bPrev.onclick=()=>swDay(-1);
+      t0.parentNode.insertBefore(bPrev,t0);
+    }
+  }
+  const nec=document.getElementById('necCmd');
+  if(nec&&!nec.querySelector('option[value="111"]')){
+    for(let n=7;n<=11;n++){
+      let op=document.createElement('option');op.value=String(100+n);op.textContent="Отключить ровно "+n+" очередей";
+      nec.appendChild(op);
+    }
+  }
+  const admHost=document.getElementById('admPanel')||document.getElementById('be')||document.body;
+  if(admHost&&!document.getElementById('advExtraBox')){
+    const box=document.createElement('div');
+    box.id='advExtraBox';
+    box.style.cssText='margin-top:8px;padding:8px;border:1px solid #34495e;border-radius:8px;background:rgba(15,20,30,0.85);font-size:12px;display:flex;flex-direction:column;gap:8px';
+    box.innerHTML=`
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <label style="font-weight:bold;color:#f1c40f"><input type="checkbox" id="yelOn" onchange="saveExtra()"> ⚡ Обход жёлтых (>1 жёлтой)</label>
+        <select id="yelMode" onchange="saveExtra()" style="padding:3px 6px;border-radius:5px">
+          <option value="both">Оба (ГПО + ГЕО)</option>
+          <option value="gpo">Только ГПО</option>
+          <option value="geo">Только ГЕО</option>
+          <option value="gpo_q">Выборочно ГПО (очереди)</option>
+          <option value="geo_q">Выборочно ГЕО (очереди)</option>
+        </select>
+        <input id="yelQ" placeholder="Очереди: 1.1, 1.2" oninput="saveExtra()" style="width:135px;padding:3px 6px;border-radius:5px">
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+        <span style="font-weight:bold;color:#00e5ff">✨ Скорость мигания:</span>
+        <select id="spdVal" onchange="saveExtra()" style="padding:3px 6px;border-radius:5px">
+          <option value="0.1">0.1x (очень медленно)</option>
+          <option value="0.2">0.2x</option>
+          <option value="0.3">0.3x</option>
+          <option value="0.4">0.4x</option>
+          <option value="1" selected>1x (стандарт)</option>
+          <option value="2">2x</option>
+          <option value="3">3x</option>
+          <option value="4">4x</option>
+          <option value="5">5x</option>
+          <option value="6">6x (турбо)</option>
+        </select>
+        <select id="spdMode" onchange="saveExtra()" style="padding:3px 6px;border-radius:5px">
+          <option value="all">Все (ГПО и ГЕО)</option>
+          <option value="gpo_all">Все ГПО</option>
+          <option value="geo_all">Все ГЕО</option>
+          <option value="gpo_q">Только очереди ГПО</option>
+          <option value="geo_q">Только очереди ГЕО</option>
+        </select>
+        <input id="spdQ" placeholder="Очереди: 1.1, 1.2" oninput="saveExtra()" style="width:135px;padding:3px 6px;border-radius:5px">
+      </div>`;
+    admHost.appendChild(box);
+  }
+})();
+function saveExtra(){
+  const yo=document.getElementById('yelOn');
+  if(yo){
+    yelCfg.on=yo.checked?1:0;
+    yelCfg.mode=document.getElementById('yelMode').value;
+    yelCfg.q=document.getElementById('yelQ').value.replace(/[_|]/g,'').trim();
+  }
+  const sv=document.getElementById('spdVal');
+  if(sv){
+    spdCfg.val=parseFloat(sv.value)||1;
+    spdCfg.mode=document.getElementById('spdMode').value;
+    spdCfg.q=document.getElementById('spdQ').value.replace(/[_|]/g,'').trim();
+  }
+  svH();upd();
+}
+function syncExtraUi(){
+  const yo=document.getElementById('yelOn');
+  if(yo){yo.checked=!!yelCfg.on;document.getElementById('yelMode').value=yelCfg.mode||'both';document.getElementById('yelQ').value=yelCfg.q||'';}
+  const sv=document.getElementById('spdVal');
+  if(sv){sv.value=String(spdCfg.val||1);document.getElementById('spdMode').value=spdCfg.mode||'all';document.getElementById('spdQ').value=spdCfg.q||'';}
+}
+function showOwnerBtns(){isOwner=true;try{localStorage.setItem('gpo_owner','1');}catch(e){}['famBtn','be','ownLockBtn'].forEach(i=>{const el=document.getElementById(i);if(el)el.classList.remove('hid');});}
 if(isOwner)showOwnerBtns();
 function tapSecret(){taps++;clearTimeout(tapT);tapT=setTimeout(()=>{taps=0;},1500);if(taps>=5){taps=0;showOwnerBtns();}}
 (function fillApTimes(){
   let opts="";
   for(let s=0;s<=48;s++){let hh=String(Math.floor(s/2)).padStart(2,'0'),mm=s%2?"30":"00";opts+="<option value='"+s+"'>"+hh+":"+mm+"</option>";}
-  ['apGpoS','apGpoE','apGeoS','apGeoE','tbS','tbE'].forEach(id=>document.getElementById(id).innerHTML=opts);
-  document.getElementById('apGpoS').value="0";document.getElementById('apGpoE').value="12";
-  document.getElementById('apGeoS').value="0";document.getElementById('apGeoE').value="12";
-  document.getElementById('tbS').value="26";document.getElementById('tbE').value="32";
-  let dOpts="";
-  for(let d=1;d<=24;d++){let h=Math.floor(d/2),m=d%2?"30":"00";dOpts+="<option value='"+d+"'>"+(h>0?h+" ч ":"")+(d%2||h===0?m+" мин":"")+"</option>";}
-  ['apDurMin','apDurMax'].forEach(id=>document.getElementById(id).innerHTML=dOpts);
-  document.getElementById('apDurMin').value="2";document.getElementById('apDurMax').value="5";
+  ['apGpoS','apGpoE','apGeoS','apGeoE','tbS','tbE'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=opts;});
+  if(document.getElementById('apGpoS')){document.getElementById('apGpoS').value="0";document.getElementById('apGpoE').value="12";document.getElementById('apGeoS').value="0";document.getElementById('apGeoE').value="12";document.getElementById('tbS').value="26";document.getElementById('tbE').value="32";}
+  let dopts="";
+  for(let d=1;d<=24;d++){let h=Math.floor(d/2),m=d%2?"30":"00";dopts+="<option value='"+d+"'>"+(h>0?h+" ч ":"")+(d%2||h===0?m+" мин":"")+"</option>";}
+  ['apDurMin','apDurMax'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=dopts;});
+  if(document.getElementById('apDurMin')){document.getElementById('apDurMin').value="2";document.getElementById('apDurMax').value="5";}
 })();
 function syncTbUi(){
+  if(!document.getElementById('tbOn'))return;
   document.getElementById('tbOn').checked=!!tbCfg.on;
   document.getElementById('tbS').value=String(tbCfg.s);
   document.getElementById('tbE').value=String(tbCfg.e);
-  ['tbGpo','tbGeo','tbGvo','tbGko','tbGao','tbSgao'].forEach((id,i)=>{document.getElementById(id).checked=(tbCfg.mask[i]==='1');});
+  ['tbGpo','tbGeo','tbGvo','tbGko','tbGao','tbSgao'].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.checked=(tbCfg.mask[i]==='1');});
   document.getElementById('tbQ').value=tbCfg.q;
 }
 function saveTb(){
@@ -307,27 +389,30 @@ function saveTb(){
   tbCfg.s=parseInt(document.getElementById('tbS').value,10);
   tbCfg.e=parseInt(document.getElementById('tbE').value,10);
   tbCfg.mask=['tbGpo','tbGeo','tbGvo','tbGko','tbGao','tbSgao'].map(id=>document.getElementById(id).checked?'1':'0').join('');
-  tbCfg.q=document.getElementById('tbQ').value.replace(/[_-]/g,'').trim();
+  tbCfg.q=document.getElementById('tbQ').value.replace(/[_|]/g,'').trim();
   svH();upd();
 }
 function getQueueStats(tbId){
   const tb=document.getElementById(tbId);if(!tb)return[];
   const hdr=[...tb.querySelectorAll('th:not(.tc)')].map(th=>th.textContent.trim());
-  const counts=hdr.map((q,i)=>({q:q,idx:i,slots:0}));
+  const pref=(tbId==='tb1'?'ГПО ':'ГЕО ');
+  const counts=hdr.map((q,i)=>({q:q,fullQ:pref+q,idx:i,slots:0}));
   for(let s=0;s<48;s++){
-    const cells=tb.querySelector('tr.s'+s).querySelectorAll('td:not(.tc)');
-    cells.forEach((c,i)=>{if(isOff(c))counts[i].slots++;});
+    const tr=tb.querySelector('tr.s'+s);if(!tr)continue;
+    const cells=tr.querySelectorAll('td:not(.tc)');
+    cells.forEach((c,i)=>{if(isOff(c)&&counts[i])counts[i].slots++;});
   }
   return counts;
 }
-function fmtSlots(sl){let m=sl*30;return Math.floor(m/60)+" ч "+(m%60?m%60+" мин":"");}
+function fmtslots(sl){let m=sl*30;return Math.floor(m/60)+" ч "+(m%60?m%60+" мин":"");}
 function updDispTip(){
   const tip=document.getElementById('dispTip');if(!tip)return;
-  const st=getQueueStats('tb1');if(!st.length)return;
+  const st=[...getQueueStats('tb1'),...getQueueStats('tb2')];if(!st.length)return;
   const sorted=[...st].sort((a,b)=>b.slots-a.slots);
-  const maxQ=sorted,minQ=sorted[sorted.length-1];
+  const maxQ=sorted[0],minQ=sorted[sorted.length-1];
   if(maxQ.slots===0){tip.innerHTML="🟢 Все очереди чистые (0 ч отключений). Выберите команду, время и нажмите <b>Выполнить команду</b>.";return;}
-  tip.innerHTML="🔴 <b>Больше всех без света:</b> "+maxQ.q+" ("+fmtSlots(maxQ.slots)+") — лучше снять ей.<br>🟢 <b>Меньше всех без света:</b> "+minQ.q+" ("+fmtSlots(minQ.slots)+") — можно добавить ей.";
+  const onSlots=48-minQ.slots;
+  tip.innerHTML="🔴 <b>Больше всех без света:</b> "+maxQ.fullQ+" ("+fmtslots(maxQ.slots)+") — лучше снять ей.<br>🟢 <b>Больше всех со светом:</b> "+minQ.fullQ+" ("+fmtslots(onSlots)+" со светом / "+fmtslots(minQ.slots)+" без) — можно добавить ей.";
 }
 function paintIntervalCrossDay(tbId,ci,sStart,totalSlots,clr,tomCarry){
   const tb=document.getElementById(tbId);
@@ -344,7 +429,7 @@ function paintIntervalCrossDay(tbId,ci,sStart,totalSlots,clr,tomCarry){
 function smartPaintTable(tbId,sFrom,sTo,clr,cmd,dMin,dMax,tomCarry){
   const tb=document.getElementById(tbId),cols=tb.querySelector('tr').children.length-1;
   const pickDur=()=>dMin+Math.floor(Math.random()*(Math.max(0,dMax-dMin)+1));
-  if(cmd>=101&&cmd<=106){
+  if(cmd>=101&&cmd<=111){
     const targetQ=Math.min(cols,cmd-100);
     for(let s=sFrom;s<sTo;s++)tb.querySelector('tr.s'+s).querySelectorAll('td:not(.tc)').forEach(c=>{if(c.className!=='mb')c.className='green';});
     const qEnd=new Array(cols).fill(0),qUsed=new Array(cols).fill(0);
@@ -396,8 +481,8 @@ function smartPaintTable(tbId,sFrom,sTo,clr,cmd,dMin,dMax,tomCarry){
         for(let x=s;x<sEnd;x++)if(isOff(tb.querySelector('tr.s'+x).querySelectorAll('td:not(.tc)')[ci]))hasOff=true;
         if(hasOff){
           for(let x=s;x<sEnd;x++)tb.querySelector('tr.s'+x).querySelectorAll('td:not(.tc)')[ci].className='green';
-          if(s>0){const pC=tb.querySelector('tr.s'+(s-1)).querySelectorAll('td:not(.tc)')[ci];if(isOff(pC))pC.className='yellow';}
-          if(sEnd<48){const nC=tb.querySelector('tr.s'+sEnd).querySelectorAll('td:not(.tc)')[ci];if(isOff(nC))nC.className='yellow';}
+          if(s>0){const pc=tb.querySelector('tr.s'+(s-1)).querySelectorAll('td:not(.tc)')[ci];if(isOff(pc))pc.className='yellow';}
+          if(sEnd<48){const nc=tb.querySelector('tr.s'+sEnd).querySelectorAll('td:not(.tc)')[ci];if(isOff(nc))nc.className='yellow';}
           freed++;
         }
       }
@@ -413,9 +498,9 @@ function saveTomorrowCarry(tomCarry){
   fetch('https://'+host+'/'+tKey+'.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(raw=>{
     const tmp=document.createElement('div');
     tmp.innerHTML="<table id='t_tb1'>"+document.getElementById('tb1').innerHTML+"</table><table id='t_tb2'>"+document.getElementById('tb2').innerHTML+"</table>";
-    tmp.querySelectorAll('td:not(.tc)').forEach(c=>c.className='green');
+    tmp.querySelectorAll('td:not(.tc)').forEach(c=>{c.className='green';});
     if(typeof raw==='string'&&raw.includes('_')){
-      let cs=raw.split('_')[1]||'',cls=['green','yellow','light-red','red','dark-red'];
+      let cs=raw.split('_'),cls=['green','yellow','light-red','red','dark-red'];
       tmp.querySelectorAll('td:not(.tc)').forEach((c,i)=>{let v=parseInt(cs[i]||'0',10);c.className=cls[v%5]+(v>=5?' mb':'');});
     }
     tomCarry.forEach(item=>{
@@ -427,7 +512,7 @@ function saveTomorrowCarry(tomCarry){
     });
     let newCs=[...tmp.querySelectorAll('td:not(.tc)')].map(c=>(c.classList.contains('yellow')?1:c.classList.contains('light-red')?2:c.classList.contains('red')?3:c.classList.contains('dark-red')?4:0)+(c.classList.contains('mb')?5:0)).join('');
     let curParts=getCode().split('_');
-    let tomCode='1_'+newCs+'_'+curParts[2]+'_000000000000_'+curParts[4]+'_'+curParts[5]+'_'+(curParts[6]||'');
+    let tomCode='1'+newCs+'_'+curParts[2]+'_0000000000_'+curParts[4]+'_'+curParts[5]+'_'+(curParts[6]||'');
     try{localStorage.setItem('gpo_saved_'+tKey,tomCode);}catch(e){}
     fetch('https://'+host+'/'+tKey+'.json',{method:'PUT',body:JSON.stringify(tomCode)});
   });
@@ -449,18 +534,18 @@ function applyEvt(){
   if(sel)sel.value=evtMode;bar.className='evt-bar hid';fx.classList.remove('concert-on');clearInterval(fxTimer);fx.innerHTML='';
   let chars=[],spd=550,bolt=false;
   if(evtMode==="1")chars=["❄️"];
-  else if(evtMode==="2")chars=["🍂","🍁"];
-  else if(evtMode==="3")chars=["✨","🎆","🎇"];
-  else if(evtMode==="4"){bar.textContent="⚡ Внимание! Включен режим бережного потребления электроэнергии.";bar.className="evt-bar evt-eco";}
-  else if(evtMode==="5"){bar.textContent="🔋 Хорошие новости! Действует бонусный час со светом!";bar.className="evt-bar evt-bon";}
-  else if(evtMode==="6"){chars=["❄️","🎄"];bar.textContent="🎄 С праздниками! Тепла и стабильного света!";bar.className="evt-bar evt-ny";}
-  else if(evtMode==="7"){chars=["⚡","💧"];spd=350;bolt=true;}
+  else if(evtMode==="2")chars=["🌸","🌷"];
+  else if(evtMode==="3")chars=["🍁","🍂","🍃"];
+  else if(evtMode==="4"){bar.textContent="💡 Внимание! Включен режим бережного потребления электроэнергии.";bar.className="evt-bar evt-eco";}
+  else if(evtMode==="5"){bar.textContent="⚡ Хорошие новости! Действует бонусный час со светом!";bar.className="evt-bar evt-bon";}
+  else if(evtMode==="6"){chars=["🎄","✨","🎁"];bar.textContent="🎄 С праздниками! Тепла и стабильного света!";bar.className="evt-bar evt-ny";}
+  else if(evtMode==="7"){chars=["⚡","🌩️"];spd=350;bolt=true;}
   else if(evtMode==="8")chars=["🌸","💮"];
   else if(evtMode==="9"){chars=["❤️","💖"];bar.textContent="❤️ Желаем тепла и хорошего настроения!";bar.className="evt-bar evt-eco";}
-  else if(evtMode==="10"){chars=["💧","🌧"];spd=220;}
-  else if(evtMode==="11"){chars=["🎃","👻"];bar.textContent="🎃 Вечерний мистический режим!";bar.className="evt-bar evt-eco";}
+  else if(evtMode==="10"){chars=["💧","🌧️"];spd=220;}
+  else if(evtMode==="11"){chars=["🦇","🎃","🕸️"];bar.textContent="🎃 Вечерний мистический режим!";bar.className="evt-bar evt-eco";}
   else if(evtMode==="12"){chars=["0","1","⚡"];spd=180;}
-  else if(evtMode==="13"){fx.classList.add('concert-on');chars=["🪩","✨","🎵"];spd=400;}
+  else if(evtMode==="13"){fx.classList.add('concert-on');chars=["🎵","🎶","🎸"];spd=400;}
   if(chars.length){
     fxTimer=setInterval(()=>{
       if(document.hidden)return;
@@ -476,62 +561,64 @@ function applyEvt(){
 function setEvt(){evtMode=document.getElementById('evtSel').value;applyEvt();svH();}
 let gScore=0,gBest=parseInt(localStorage.getItem('gpo_gbest')||'0',10),gLit=-1,gInt=null;
 document.getElementById('gBest').textContent=gBest;
-(function(){const gr=document.getElementById('gameGrid');for(let i=0;i<12;i++){const c=document.createElement('div');c.className='gcell';c.textContent='🔌';c.onclick=()=>{if(i===gLit){gScore++;document.getElementById('gScore').textContent=gScore;if(gScore>gBest){gBest=gScore;localStorage.setItem('gpo_gbest',gBest);document.getElementById('gBest').textContent=gBest;}c.classList.remove('lit');c.textContent='🔌';gLit=-1;}};gr.appendChild(c);}})();
+(function(){const gr=document.getElementById('gameGrid');for(let i=0;i<12;i++){const c=document.createElement('div');c.className='gcell';c.textContent='💡';c.onclick=()=>{if(i===gLit){gScore++;document.getElementById('gScore').textContent=gScore;if(gScore>gBest){gBest=gScore;localStorage.setItem('gpo_gbest',gBest);document.getElementById('gBest').textContent=gBest;}c.classList.remove('lit');c.textContent='💡';gLit=-1;}};gr.appendChild(c);}})();
 function togGame(){document.getElementById('gameArea').classList.toggle('hid');}
-function startGame(){gScore=0;document.getElementById('gScore').textContent='0';clearInterval(gInt);const cs=document.querySelectorAll('#gameGrid .gcell');gInt=setInterval(()=>{cs.forEach(x=>{x.classList.remove('lit');x.textContent='🔌';});gLit=Math.floor(Math.random()*12);cs[gLit].classList.add('lit');cs[gLit].textContent='💡';},750);}
-function getRsnText(r,q){return r==="1"?"Эта очередь была отключена из-за резкого напряжения":r==="2"?"Эта очередь была отключена из-за того, что по этой очереди не пишут новости, поэтому её резко отключили":r==="3"?"Очередь "+q+" сразу включить не получается из-за того, что когда она включается, по ней сразу начинаются новости, поэтому её сложно включить — идет сразу резкое напряжение":"";}
+function startGame(){gScore=0;document.getElementById('gScore').textContent='0';clearInterval(gInt);const cs=document.querySelectorAll('#gameGrid .gcell');gInt=setInterval(()=>{cs.forEach(x=>{x.classList.remove('lit');x.textContent='💡';});gLit=Math.floor(Math.random()*12);cs[gLit].classList.add('lit');cs[gLit].textContent='⚡';},750);}
+function getRsnText(r,q){return r==="1"?"Эта очередь была отключена из-за резкого напряжения":r==="2"?"Эта очередь была отключена из-за того, что по этой очереди не пишут новости, поэтому её резко отключили":r==="3"?"Очередь "+q+" сразу включить не получается из-за того, что когда она включается, по ней сразу начинаются новости, поэтому её сложно включить — идёт сразу резкое напряжение":"";}
 let qReasons={};const prevB={tb1:new Set(),tb2:new Set()},turnedOn={tb1:{},tb2:{}};
 const wr=document.getElementById('wr'),bP=document.getElementById('bP'),bB=document.getElementById('bB'),bA=document.getElementById('bA'),bE=document.getElementById('bE'),admRsn=document.getElementById('admRsn');
 document.getElementById('admQ').innerHTML=ALL_Q.map(q=>"<option value='"+q+"'>Очередь "+q+"</option>").join("")+"<option value='ALL'>Все очереди сразу</option>";
-function togThm(){let d=document.body.classList.toggle('dark');document.getElementById('thmBtn').textContent=d?"☀️ Светлая":"🌙 Темная";localStorage.setItem('gt',d?'1':'0');}
-if(localStorage.getItem('gt')==='1'){document.body.classList.add('dark');document.getElementById('thmBtn').textContent="☀️ Светлая";}
+function togThm(){let d=document.body.classList.toggle('dark');document.getElementById('thmBtn').textContent=d?"☀️ Светлая":"🌙 Темная";localStorage.setItem('gpo_d',d?'1':'0');}
+if(localStorage.getItem('gpo_d')==='1'){document.body.classList.add('dark');document.getElementById('thmBtn').textContent="☀️ Светлая";}
 function mkT(id,qs){
   let h="<tr><th class='tc'>Время</th>"+qs.map(q=>"<th>"+q+"</th>").join("")+"</tr>",b="";
-  for(let s=0;s<48;s++){let sh=String(Math.floor(s/2)).padStart(2,"0"),sm=s%2?"30":"00",eh=String(Math.floor((s+1)/2)).padStart(2,"0"),em=(s+1)%2?"30":"00";b+="<tr class='s"+s+"'><td class='tc'>"+sh+"."+sm+"-"+eh+"."+em+"</td>"+qs.map(q=>"<td class='green' onclick='cClk(this)'>"+q+"</td>").join("")+"</tr>";}
+  for(let s=0;s<48;s++){let sh=String(Math.floor(s/2)).padStart(2,'0'),sm=s%2?"30":"00",eh=String(Math.floor((s+1)/2)).padStart(2,'0'),em=(s+1)%2?"30":"00";b+="<tr class='s"+s+"'><td class='tc'>"+sh+":"+sm+"-"+eh+":"+em+"</td>"+qs.map(q=>"<td class='green' onclick='cclk(this)'>"+q+"</td>").join("")+"</tr>";}
   document.getElementById(id).innerHTML=h+b;
 }
 mkT('tb1',ALL_Q);mkT('tb2',ALL_Q);
 let g1="",g2="",g3="";
-for(let i=1;i<=24;i++)g1+="<div class='gi' onclick='bClk(this)'>ГВО "+i+"</div>";
-for(let i=1;i<=3;i++)g2+="<div class='ki' onclick='bClk(this)'>ГКО "+i+"</div>";
-for(let i=1;i<=2;i++)g3+="<div class='ai' onclick='bClk(this)'>ГАО "+i+"</div>";
+for(let i=1;i<=24;i++)g1+="<div class='gi' onclick='bclk(this)'>ГВО "+i+"</div>";
+for(let i=1;i<=3;i++)g2+="<div class='ki' onclick='bclk(this)'>ГКО "+i+"</div>";
+for(let i=1;i<=2;i++)g3+="<div class='ai' onclick='bclk(this)'>ГАО "+i+"</div>";
 document.getElementById('gvo').innerHTML=g1;document.getElementById('gko').innerHTML=g2;document.getElementById('gao').innerHTML=g3;
-document.getElementById('sgao').innerHTML="<div class='si' onclick='bClk(this)'>СГАО</div>";
+document.getElementById('sgao').innerHTML="<div class='si' onclick='bclk(this)'>СГАО</div>";
 function resetGridVisuals(){document.querySelectorAll('td:not(.tc)').forEach(c=>c.className='green');document.querySelectorAll('.gi').forEach(b=>b.className='gi');document.querySelectorAll('.ki').forEach(b=>b.className='ki');document.querySelectorAll('.ai').forEach(b=>b.className='ai');document.querySelectorAll('.si').forEach(b=>b.className='si');qReasons={};document.getElementById('admR').value="0";prevB.tb1.clear();prevB.tb2.clear();turnedOn.tb1={};turnedOn.tb2={};chkRsn();updDispTip();}
-function swDay(d){if(curDay===d)return;curDay=d;document.getElementById('tab0').classList.toggle('on',d===0);document.getElementById('tab1').classList.toggle('on',d===1);resetGridVisuals();ldH();upd();}
-function applyLock(){const scr=document.getElementById('lockScr');if(!ed&&siteMode!=="0"){scr.classList.remove('hid');document.getElementById('lockIco').textContent=siteMode==="1"?"⏸":"🛠";document.getElementById('lockTtl').textContent=siteMode==="1"?"Перерыв сайта":"Технические работы";document.getElementById('lockTxt').textContent=siteMode==="1"?"Сайт временно закрыт на перерыв. Пожалуйста, зайдите чуть позже.":"";}else scr.classList.add('hid');}
+function swDay(d){if(curDay===d)return;curDay=d;['tab_1','tab0','tab1'].forEach((id,idx)=>{const el=document.getElementById(id);if(el)el.classList.toggle('on',d===(idx-1));});resetGridVisuals();ldH();upd();}
+function applyLock(){const scr=document.getElementById('lockScr');if(!ed&&siteMode!=="0"){scr.classList.remove('hid');document.getElementById('lockIco').textContent=siteMode==="1"?"🛠️":"🔒";document.getElementById('lockTtl').textContent=siteMode==="1"?"Перерыв сайта":"Технические работы";document.getElementById('lockTxt').textContent=siteMode==="1"?"Сайт временно закрыт на перерыв. Пожалуйста, зайдите чуть позже.":""; }else scr.classList.add('hid');}
 function setSiteSt(){siteMode=document.getElementById('siteSt').value;svH();}
-function unlockOwner(){let p=prompt("Введите пароль владельца:");if(p==="12345"){ed=1;showOwnerBtns();wr.classList.add('edit');bE.textContent="✅ Готово";bE.classList.add('done');[bP,bB,bA,admRsn].forEach(x=>x.classList.remove('hid'));document.getElementById('siteSt').value=siteMode;syncAdmSel();syncTbUi();setT('paint');applyLock();updDispTip();upd();}else if(p!==null)alert("Неверный пароль!");}
+function unlockOwner(){let p=prompt("Введите пароль владельца:");if(p==="12345"){ed=1;showOwnerBtns();wr.classList.add('edit');bE.textContent="✅ Готово";bE.classList.add('done');[bP,bB,bA,admRsn].forEach(x=>x.classList.remove('hid'));document.getElementById('siteSt').value=siteMode;syncAdmSel();syncTbUi();syncExtraUi();setT('paint');applyLock();updDispTip();upd();}else if(p!==null)alert("Неверный пароль!");}
 function syncBlink(){const bns=document.querySelectorAll('.bn');bns.forEach(e=>{e.style.animation='none';});void document.body.offsetWidth;bns.forEach(e=>{e.style.animation='';});}
-function togAdm(){if(!ed)unlockOwner();else{ed=0;wr.classList.remove('edit');bE.textContent="🔒 Изменить";bE.classList.remove('done');[bP,bB,bA,admRsn].forEach(x=>x.classList.add('hid'));svH();applyLock();upd();syncBlink();}}
+function togAdm(){if(!ed)unlockOwner();else{ed=0;wr.classList.remove('edit');bE.textContent="✏️ Изменить";bE.classList.remove('done');[bP,bB,bA,admRsn].forEach(x=>x.classList.add('hid'));svH();applyLock();upd();syncBlink();}}
 function syncAdmSel(){let q=document.getElementById('admQ').value;document.getElementById('admR').value=(q!=='ALL'&&qReasons[q])?qReasons[q]:"0";}
 function syncAdmSel(){let q=document.getElementById('admQ').value;document.getElementById('admR').value=(q!=='ALL'&&qReasons[q])?qReasons[q]:"0";}
 function setAdmRsn(){let q=document.getElementById('admQ').value,r=document.getElementById('admR').value;if(q==='ALL'){ALL_Q.forEach(x=>{if(r==='0')delete qReasons[x];else qReasons[x]=r;});}else{if(r==='0')delete qReasons[q];else qReasons[q]=r;}chkRsn();svH();}
 function resetAllRsn(){qReasons={};document.getElementById('admR').value="0";chkRsn();svH();}
 function clearAllTables(){if(!confirm("Очистить график на выбранный день?"))return;resetGridVisuals();svH();upd();}
-function chkRsn(){let q=document.getElementById('qIn').value.trim().replace(',','.'),ask=document.getElementById('qAsk').value,ans=document.getElementById('qAns');if(!q||!ask){ans.classList.add('hid');return;}ans.classList.remove('hid');let r=qReasons[q],txt=getRsnText(r,q);ans.textContent=txt||"Неизвестно";ans.className=txt?"srch-ans ans-red":"srch-ans ans-unk";}
+function chkRsn(){let q=document.getElementById('qIn').value.trim().replace(',','.'),ans=document.getElementById('qAsk').value,ans=document.getElementById('qAns');if(!q||!ans){ans.classList.add('hid');return;}ans.classList.remove('hid');let r=qReasons[q],txt=getRsnText(r,q);ans.textContent=txt||"Неизвестно";ans.className=txt?"srch-ans rsn-red":"srch-ans unk";}
 function setT(t){tl=t;bP.classList.toggle('act',t==='paint');bB.classList.toggle('act',t==='blink');if(t==='blink'){au=0;updA();svH();}}
 function togA(){au=!au;updA();if(au)setT('paint');svH();}
-function updA(){bA.textContent=au?"⏱ Авто: ВКЛ":"⏱ Авто: ВЫКЛ";bA.classList.toggle('auto',au);}
-function cClk(c){if(!ed)return;if(tl==='paint'){let m=c.classList.contains('mb');c.className=c.classList.contains('green')?'yellow':c.classList.contains('yellow')?'light-red':c.classList.contains('light-red')?'red':c.classList.contains('red')?'dark-red':'green';if(m)c.classList.add('mb');}else c.classList.toggle('mb');svH();updDispTip();}
-function bClk(e){if(ed){if(tl==='paint')e.classList.toggle('off');else e.classList.toggle('mb');svH();}}
+function updA(){bA.textContent=au?"🕒 Авто: ВКЛ":"🕒 Авто: ВЫКЛ";bA.classList.toggle('auto',au);}
+function cclk(c){if(!ed)return;if(tl==='paint'){let m=c.classList.contains('mb');c.className=c.classList.contains('green')?'yellow':c.classList.contains('yellow')?'light-red':c.classList.contains('light-red')?'red':c.classList.contains('red')?'dark-red':'green';if(m)c.classList.add('mb');}else c.classList.toggle('mb');svH();updDispTip();}
+function bclk(c){if(!ed)return;if(tl==='paint')c.classList.toggle('off');else c.classList.toggle('mb');svH();}
 function dayKey(){const d=new Date();d.setDate(d.getDate()+curDay);return 'd_'+d.getFullYear()+'_'+String(d.getMonth()+1).padStart(2,'0')+'_'+String(d.getDate()).padStart(2,'0');}
 function getCode(){
   let cs=[...document.querySelectorAll('td:not(.tc)')].map(c=>(c.classList.contains('yellow')?1:c.classList.contains('light-red')?2:c.classList.contains('red')?3:c.classList.contains('dark-red')?4:0)+(c.classList.contains('mb')?5:0)).join('');
   let bs=[...document.querySelectorAll('.gi,.ki,.ai,.si')].map(b=>(b.classList.contains('off')?1:0)+(b.classList.contains('mb')?2:0)).join('');
   let rs=ALL_Q.map(q=>qReasons[q]||'0').join('');
-  let tbStr=tbCfg.on+'-'+tbCfg.s+'-'+tbCfg.e+'-'+tbCfg.mask+'-'+tbCfg.q;
-  return (au?'1':'0')+'_'+cs+'_'+bs+'_'+rs+'_'+siteMode+'_'+evtMode+'_'+tbStr;
+  let tbStr=tbCfg.on+'+'+tbCfg.s+'+'+tbCfg.e+'+'+tbCfg.mask+'+'+tbCfg.q;
+  let exStr=yelCfg.on+'+'+yelCfg.mode+'+'+yelCfg.q+'+'+spdCfg.val+'+'+spdCfg.mode+'+'+spdCfg.q;
+  return (au?'1':'0')+'_'+cs+'_'+bs+'_'+rs+'_'+siteMode+'_'+evtMode+'_'+tbStr+'_'+exStr;
 }
 function applyCode(h){
   if(!h||!h.includes('_')){resetGridVisuals();upd();return;}
-  let [a,cs,bs,rs,sm,em,tbs]=h.split('_');au=(a==='1');updA();siteMode=(sm==='1'||sm==='2')?sm:"0";evtMode=em||"0";document.getElementById('siteSt').value=siteMode;
-  if(tbs&&tbs.includes('-')){let p=tbs.split('-');tbCfg={on:p[0]==='1'?1:0,s:parseInt(p[1]||'26',10),e:parseInt(p[2]||'32',10),mask:p[3]||'111111',q:p[4]||''};}
-  syncTbUi();
+  let [a,cs,bs,rs,sm,em,tbs,exs]=h.split('_');au=(a==='1');updA();siteMode=(sm==='1'||sm==='2')?sm:"0";evtMode=em||"0";document.getElementById('siteSt').value=siteMode;
+  if(tbs&&tbs.includes('+')){let p=tbs.split('+');tbCfg={on:p[0]==='1'?1:0,s:parseInt(p[1]||'26',10),e:parseInt(p[2]||'32',10),mask:p[3]||'111111',q:p[4]||''};}
+  if(exs&&exs.includes('+')){let x=exs.split('+');yelCfg={on:x[0]==='1'?1:0,mode:x[1]||'both',q:x[2]||''};spdCfg={val:parseFloat(x[3]||'1')||1,mode:x[4]||'all',q:x[5]||''};}
+  syncTbUi();syncExtraUi();
   let cls=['green','yellow','light-red','red','dark-red'];
   document.querySelectorAll('td:not(.tc)').forEach((c,i)=>{let v=parseInt(cs[i]||'0',10);c.className=cls[v%5]+(v>=5?' mb':'');});
   document.querySelectorAll('.gi,.ki,.ai,.si').forEach((b,i)=>{let v=parseInt(bs[i]||'0',10);b.classList.toggle('off',v%2===1);b.classList.toggle('mb',v>=2);});
-  qReasons={};if(rs){ALL_Q.forEach((q,i)=>{if(rs[i]&&rs[i]!=='0')qReasons[q]=rs[i];});}
+  qReasons={};if(rs)ALL_Q.forEach((q,i)=>{if(rs[i]&&rs[i]!=='0')qReasons[q]=rs[i];});
   try{localStorage.setItem('gpo_saved_'+dayKey(),h);}catch(e){}
   chkRsn();applyLock();applyEvt();updDispTip();upd();
 }
@@ -541,22 +628,61 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullCloud(
 function ldH(){resetGridVisuals();let loc="";try{loc=localStorage.getItem('gpo_saved_'+dayKey())||'';}catch(e){}if(loc)applyCode(loc);pullCloud();}
 function copyLink(){let l=location.origin+location.pathname;if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(l).then(shC).catch(()=>prompt("Ссылка:",l));else prompt("Ссылка:",l);}
 function shC(){let b=document.getElementById('famBtn');b.textContent="✅ Скопировано!";setTimeout(()=>{b.textContent="🔗 Ссылка для семьи";},2500);}
-function isOff(c){return c&&(c.classList.contains('red')||c.classList.contains('light-red')||c.classList.contains('yellow')||c.classList.contains('dark-red'));}
 function getRow(tb,s){return tb.querySelector('tr.s'+s);}
+function isOff(c){return c&&(c.classList.contains('light-red')||c.classList.contains('yellow')||c.classList.contains('red')||c.classList.contains('dark-red'));}
 function updStatus(tbId,stId,cur,remMin,nowMs){
   if(curDay!==0){document.getElementById(stId).innerHTML="";return;}
-  const tb=document.getElementById(tbId),curB=new Set();tb.querySelectorAll('td.bn').forEach(c=>curB.add(c.textContent.trim()));
-  if(!ed){prevB[tbId].forEach(q=>{if(!curB.has(q))turnedOn[tbId][q]=nowMs+300000;});curB.forEach(q=>delete turnedOn[tbId][q]);prevB[tbId].clear();curB.forEach(q=>prevB[tbId].add(q));}
-  let html="";const curRow=getRow(tb,cur);
+  const tb=document.getElementById(tbId),curB=new Set();
+  tb.querySelectorAll('td.bn').forEach(c=>curB.add(c.textContent.trim()));
+  if(!ed){prevB[tbId].forEach(q=>{if(!curB.has(q))turnedOn[tbId][q]=nowMs+300000;});curB.forEach(q=>delete turnedOn[tbId][q]);}
+  prevB[tbId].clear();curB.forEach(q=>prevB[tbId].add(q));
+  let html="",const curRow=getRow(tb,cur);
   if(curB.size>0&&curRow){
-    const hdr=[...tb.querySelectorAll('th:not(.tc)')].map(th=>th.textContent.trim()),curCells=curRow.querySelectorAll('td:not(.tc)');let details=[];
-    curB.forEach(q=>{let ci=hdr.indexOf(q);if(ci<0)return;let s=cur;while(s<48&&isOff(getRow(tb,s).querySelectorAll('td:not(.tc)')[ci]))s++;let mins=remMin+Math.max(0,s-cur-1)*30;details.push("Очередь "+q+" включится через "+(mins>=60?Math.floor(mins/60)+" ч "+(mins%60?mins%60+" мин":""):mins+" мин"));});
-    let repl=[];for(let s=cur+1;s<48;s++){let fC=getRow(tb,s).querySelectorAll('td:not(.tc)'),pC=getRow(tb,s-1).querySelectorAll('td:not(.tc)');fC.forEach((nc,ni)=>{let nq=hdr[ni];if(isOff(nc)&&!isOff(pC[ni])&&!isOff(curCells[ni])&&!curB.has(nq))repl.push(nq);});if(repl.length>0)break;}
-    html+="<div class='st-msg st-off'>🔴 "+details.join("; ")+(repl.length>0?". На замену пойдет: "+repl.join(", "):"")+"</div>";
+    const hdr=[...tb.querySelectorAll('th:not(.tc)')].map(th=>th.textContent.trim()),curCells=curRow.querySelectorAll('td:not(.tc)');
+    let details=[],activeEnd={};
+    curB.forEach(q=>{
+      let ci=hdr.indexOf(q);if(ci<0)return;
+      let s=cur;while(s<48&&isOff(getRow(tb,s).querySelectorAll('td:not(.tc)')[ci]))s++;
+      activeEnd[q]=s;
+      let mins=remMin+Math.max(0,s-cur-1)*30;
+      details.push("Очередь "+q+" включится через "+(mins>=60?Math.floor(mins/60)+" ч "+(mins%60?mins%60+" мин":""):mins+" мин"));
+    });
+    let repl=[],joinMap={};
+    for(let s=cur+1;s<48;s++){
+      let fc=getRow(tb,s).querySelectorAll('td:not(.tc)'),pc=getRow(tb,s-1).querySelectorAll('td:not(.tc)');
+      fc.forEach((nc,ni)=>{
+        let nq=hdr[ni];
+        if(isOff(nc)&&!isOff(pc[ni])&&!isOff(curCells[ni])&&!curB.has(nq)){
+          let overlappedBy=[];
+          curB.forEach(aq=>{if(activeEnd[aq]>s)overlappedBy.push(aq);});
+          if(overlappedBy.length>0){
+            let key=overlappedBy.join(" и ");
+            if(!joinMap[key])joinMap[key]=[];
+            if(!joinMap[key].includes(nq))joinMap[key].push(nq);
+          }else if(!repl.includes(nq)){
+            repl.push(nq);
+          }
+        }
+      });
+      if(repl.length>0||Object.keys(joinMap).length>0)break;
+    }
+    let extraTxt="";
+    if(repl.length>0)extraTxt+=" На замену пойдет: "+repl.join(", ")+".";
+    Object.keys(joinMap).forEach(k=>{extraTxt+=" К очередям "+k+" подключатся "+joinMap[k].join(" и ")+".";});
+    html+="<div class='st-msg st-off'>🔴 "+details.join("; ")+"."+extraTxt+"</div>";
   }
   let onList=[];for(let q in turnedOn[tbId]){if(turnedOn[tbId][q]>nowMs)onList.push(q);else delete turnedOn[tbId][q];}
   if(onList.length>0)html+="<div class='st-msg st-on'>🟢 Очередь "+onList.join(", ")+" включилась</div>";
   document.getElementById(stId).innerHTML=html;
+}
+function checkQFilter(mode,qStr,ti,q){
+  if(mode==='all'||mode==='both')return true;
+  if(mode==='gpo'||mode==='gpo_all')return ti===0;
+  if(mode==='geo'||mode==='geo_all')return ti===1;
+  const list=qStr?qStr.split(',').map(x=>x.trim().replace(',','.')).filter(Boolean):[];
+  if(mode==='gpo_q')return ti===0&&list.includes(q);
+  if(mode==='geo_q')return ti===1&&list.includes(q);
+  return false;
 }
 function upd(){
   const n=new Date(),nowMs=n.getTime();document.getElementById('clk').textContent="Время: "+n.toTimeString().slice(0,8);
@@ -569,10 +695,25 @@ function upd(){
     for(let s=0;s<48;s++){
       document.querySelectorAll('#'+tid+' .s'+s).forEach(r=>{
         r.classList.toggle('cur',curDay===0&&s===cur);
-        r.querySelectorAll('td:not(.tc)').forEach(c=>{
+        const cells=r.querySelectorAll('td:not(.tc)');
+        cells.forEach((c,ci)=>{
           let q=c.textContent.trim(),blink=false;
-          if(!ed){if(useTimed)blink=allowed&&s===cur&&isOff(c)&&qMatch(q);else blink=au?(curDay===0&&s===cur&&isOff(c)):c.classList.contains('mb');}
+          if(!ed){
+            if(useTimed)blink=allowed&&s===cur&&isOff(c)&&qMatch(q);
+            else blink=au?(curDay===0&&s===cur&&isOff(c)):c.classList.contains('mb');
+          }
+          if(!ed&&blink&&c.classList.contains('yellow')&&yelCfg.on===1){
+            let pC=(s>0?getRow(document.getElementById(tid),s-1).querySelectorAll('td:not(.tc)')[ci]:null);
+            let nC=(s<47?getRow(document.getElementById(tid),s+1).querySelectorAll('td:not(.tc)')[ci]:null);
+            let multiYel=(pC&&pC.classList.contains('yellow'))||(nC&&nC.classList.contains('yellow'));
+            if(multiYel&&checkQFilter(yelCfg.mode,yelCfg.q,ti,q))blink=true;
+          }
           c.classList.toggle('bn',blink);
+          if(blink&&spdCfg.val!==1&&checkQFilter(spdCfg.mode,spdCfg.q,ti,q)){
+            c.style.animationDuration=(1/spdCfg.val).toFixed(2)+'s';
+          }else{
+            c.style.animationDuration='';
+          }
         });
       });
     }
@@ -582,6 +723,8 @@ function upd(){
       let blink=false;
       if(!ed){if(useTimed)blink=inWin&&tbCfg.mask[mi]==='1'&&e.classList.contains('off');else blink=au?(curDay===0&&e.classList.contains('off')):e.classList.contains('mb');}
       e.classList.toggle('bn',blink);
+      if(blink&&spdCfg.val!==1&&(spdCfg.mode==='all'))e.style.animationDuration=(1/spdCfg.val).toFixed(2)+'s';
+      else e.style.animationDuration='';
     });
   });
   updStatus('tb1','st1',cur,remMin,nowMs);updStatus('tb2','st2',cur,remMin,nowMs);
@@ -590,4 +733,3 @@ ldH();updA();applyLock();applyEvt();updDispTip();upd();setInterval(upd,1000);set
 </script>
 </body>
 </html>
-
