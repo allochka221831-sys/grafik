@@ -5,92 +5,122 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>График отключений ГПО / ГЕО</title>
 <style>
-  :root{--bg:#f4f6f9;--card:#fff;--tx:#222;--bd:#d0d7de;--th:#eef2f7;--tc:#f9fafb;--cb:#eef2f7;--ct:#2c3e50;--cub:#d6eaf8;--cut:#1b4f72}
-  body.dark{--bg:#12151c;--card:#1c212b;--tx:#e5e9f0;--bd:#323a48;--th:#252c38;--tc:#202632;--cb:#252c38;--ct:#d8dee9;--cub:#1e3a5f;--cut:#88c0d0}
-  body{font-family:Arial,sans-serif;background:var(--bg);color:var(--tx);margin:0;padding:10px;transition:.2s}
-  .top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px}
-  .ttl{font-size:18px;font-weight:bold;display:flex;align-items:center;gap:8px}
-  .badge{background:#2980b9;color:#fff;padding:2px 8px;border-radius:6px;font-size:12px}
-  .btn{background:var(--th);color:var(--tx);border:1px solid var(--bd);padding:6px 10px;border-radius:6px;font-size:12px;font-weight:bold;cursor:pointer}
-  .btn.on{background:#2980b9;color:#fff;border-color:#2980b9}
-  .btn.act{background:#e67e22;color:#fff;border-color:#e67e22}
-  .btn.done{background:#27ae60;color:#fff;border-color:#27ae60}
+  :root{--bg:#f4f6f9;--card:#fff;--tx:#333;--bd:#dcdcdc;--th:#eef2f7;--tc:#f9fafb;--cb:#eef2f7;--ct:#2c3e50;--cub:#d6eaf8;--cut:#1b4f72;--dv:#e5e7eb;--cl:rgba(0,0,0,.78)}
+  body.dark{--bg:#12151c;--card:#1c212b;--tx:#e5e9f0;--bd:#323a48;--th:#252c38;--tc:#202632;--cb:#252c38;--ct:#d8dee9;--cub:#1e3a5f;--cut:#88c0d0;--dv:#2e3646;--cl:rgba(0,0,0,.88)}
+  body{font-family:Arial,sans-serif;background:var(--bg);color:var(--tx);padding:10px;transition:.2s;overflow-x:hidden}
+  #fxLayer{position:fixed;inset:0;pointer-events:none;z-index:9998;overflow:hidden}
+  .fx-p{position:fixed;top:-30px;user-select:none;animation:fall linear forwards}
+  @keyframes fall{0%{transform:translateY(-20px) rotate(0deg);opacity:.95}100%{transform:translateY(105vh) rotate(360deg);opacity:.15}}
+  .evt-bar{max-width:1150px;margin:0 auto 10px;padding:10px 14px;border-radius:8px;font-weight:bold;font-size:13px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .evt-eco{background:#d4efdf;color:#145a32;border:1px solid #27ae60}
+  .evt-bon{background:#fcf3cf;color:#7d6608;border:1px solid #f1c40f}
+  .evt-ny{background:#d6eaf8;color:#1b4f72;border:1px solid #3498db}
+  .concert-on{animation:rgbBg 4s infinite alternate}
+  @keyframes rgbBg{0%{box-shadow:inset 0 0 80px rgba(231,76,60,.22)}50%{box-shadow:inset 0 0 80px rgba(46,204,113,.22)}100%{box-shadow:inset 0 0 80px rgba(52,152,219,.22)}}
+  .top{max-width:1150px;margin:0 auto 10px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+  .ttl{font-size:18px;font-weight:bold;color:#1e4d8c;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  body.dark .ttl{color:#6cb2eb}
+  .bdg{background:#1e4d8c;color:#fff;padding:3px 9px;border-radius:5px;font-size:12px}
+  .clk{font-size:13px;font-weight:bold}
+  .tabs{max-width:1150px;margin:0 auto 10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .tab{padding:7px 14px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--tx);cursor:pointer;font-size:12px;font-weight:bold}
+  .tab.on{background:#1e4d8c;color:#fff;border-color:#1e4d8c}
+  .box{max-width:1150px;margin:0 auto 14px;background:var(--card);padding:12px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  .leg{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px;font-size:11px;align-items:center}
+  .li{display:flex;align-items:center;gap:4px}
+  .lb{width:13px;height:13px;border-radius:3px;border:1px solid rgba(0,0,0,.15)}
+  .ctl{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;align-items:center}
+  .btn{padding:6px 11px;border:none;border-radius:5px;cursor:pointer;font-size:12px;font-weight:bold;background:#34495e;color:#fff}
+  .btn.act{background:#2980b9;box-shadow:0 0 0 2px #85c1e9}
+  .btn.auto{background:#27ae60}.btn.done{background:#16a085}.btn.thm{background:#5d6d7e}
+  .btn.fam{background:#8e44ad}.btn.clr{background:#c0392b}
   .hid{display:none!important}
-  .card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;margin-bottom:10px;box-shadow:0 2px 6px rgba(0,0,0,.05)}
-  .leg{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;margin:8px 0}
-  .leg span{display:flex;align-items:center;gap:4px}
-  .box{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid rgba(0,0,0,.2)}
-  .green{background:#2ecc71;color:#0b3b1e}.yellow{background:#f1c40f;color:#4a3b00}.light-red{background:#ff7675;color:#4a0e0e}.red{background:#d63031;color:#fff}.dark-red{background:#6e1414;color:#fff}
-  .tw{overflow-x:auto;margin-top:6px}
-  table{border-collapse:collapse;width:100%;min-width:650px;font-size:11px;text-align:center}
-  th,td{border:1px solid var(--bd);padding:4px 2px}
-  th{background:var(--th)}
-  .tc{background:var(--tc);font-weight:bold;white-space:nowrap;padding:4px 6px}
-  tr.cur td.tc{background:var(--cub);color:var(--cut)}
+  .adm-rsn{background:var(--th);border:1px solid var(--bd);padding:8px 10px;border-radius:6px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px}
+  .adm-rsn select,.adm-rsn input,.srch-box input,.srch-box select{padding:5px 8px;border:1px solid var(--bd);border-radius:5px;background:var(--card);color:var(--tx);font-size:12px}
+  .srch-box{max-width:440px;margin-bottom:10px;padding:8px 10px;border:1px solid var(--bd);border-radius:7px;background:var(--th);display:flex;flex-direction:column;gap:6px}
+  .srch-ans{padding:6px 8px;border-radius:5px;font-size:12px;font-weight:bold}
+  .rsn-red{background:#fadbd8;color:#922b21;border:1px solid #e74c3c}
+  .unk{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+  .st-box{margin-bottom:8px;display:flex;flex-direction:column;gap:5px}
+  .st-msg{padding:7px 11px;border-radius:6px;font-size:12px;font-weight:bold}
+  .st-off{background:#fadbd8;color:#922b21;border:1px solid #e74c3c}
+  .st-on{background:#d4efdf;color:#145a32;border:1px solid #27ae60}
+  body.dark .st-off{background:rgba(231,76,60,.22);color:#ff7675}
+  body.dark .st-on{background:rgba(46,204,113,.22);color:#2ecc71}
+  .tw{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:11px;text-align:center;min-width:660px}
+  th,td{border:1px solid var(--bd);padding:3px 2px;height:21px;user-select:none}
+  th{background:var(--th);font-weight:bold}
+  .tc{background:var(--tc);font-weight:bold;white-space:nowrap;width:76px;color:var(--tx);padding:0 5px}
   .edit td:not(.tc){cursor:pointer}
-  @keyframes blinkFx{0%,100%{opacity:1}50%{opacity:.22}}
-  .bn{animation:blinkFx 1s infinite}
-  .st-msg{padding:8px 10px;border-radius:7px;font-size:12px;font-weight:bold;margin-top:6px}
-  .st-off{background:rgba(214,48,49,.14);border:1px solid #d63031;color:#c0392b}
-  body.dark .st-off{color:#ff7675}
-  .st-on{background:rgba(46,204,113,.15);border:1px solid #2ecc71;color:#1e8449}
-  body.dark .st-on{color:#2ecc71}
-  .adm-box{background:rgba(41,128,185,.08);border:1px solid #2980b9;border-radius:8px;padding:8px;margin-top:8px;display:flex;flex-direction:column;gap:8px;font-size:12px}
-  .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-  select,input{background:var(--card);color:var(--tx);border:1px solid var(--bd);padding:5px 7px;border-radius:6px;font-size:12px}
-  .srch-ans{margin-top:6px;padding:7px 10px;border-radius:6px;font-size:12px;font-weight:bold}
-  .rsn-red{background:rgba(214,48,49,.15);border:1px solid #d63031;color:#c0392b}
-  .unk{background:var(--th);border:1px solid var(--bd)}
-  .bgrid{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}
-  .gi,.ki,.ai,.si{padding:5px 9px;border-radius:6px;font-size:11px;font-weight:bold;background:#2ecc71;color:#0b3b1e;border:1px solid rgba(0,0,0,.15)}
+  .green{background:#2ecc71;color:#fff}.yellow{background:#f1c40f;color:#222}
+  .light-red{background:#ff7675;color:#fff}.red{background:#e74c3c;color:#fff}.dark-red{background:#78281f;color:#fff}
+  @keyframes blink{0%,100%{opacity:1}50%{opacity:.22}}
+  .bn{animation:blink 1s infinite}
+  .cur td{border-top:2px solid #1e4d8c;border-bottom:2px solid #1e4d8c}
+  .cur .tc{background:var(--cub);color:var(--cut)}
+  .blk-wrap{max-width:440px;margin:0 0 14px;background:var(--card);padding:12px;border-radius:8px;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  .sec-t{text-align:center;font-size:12px;font-weight:bold;margin:8px 0 6px;letter-spacing:.3px;text-transform:uppercase}
+  .div-l{border-top:1px solid var(--dv);margin:10px 0 8px}
+  .ggrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;max-width:300px;margin:0 auto}
+  .agrid{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;max-width:200px;margin:0 auto}
+  .sgrid{display:grid;grid-template-columns:1fr;max-width:130px;margin:0 auto}
+  .gi,.ki,.ai,.si{background:var(--cb);border:1px solid var(--bd);border-radius:5px;padding:6px 4px;text-align:center;font-weight:bold;font-size:11px;color:var(--ct);user-select:none}
   .edit .gi,.edit .ki,.edit .ai,.edit .si{cursor:pointer}
-  .off{background:#d63031!important;color:#fff!important}
-  .ggrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:280px;margin-top:8px}
-  .gcell{height:44px;background:var(--th);border:1px solid var(--bd);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer}
-  .gcell.lit{background:#f1c40f}
-  .lock-scr{position:fixed;inset:0;background:rgba(15,20,30,.96);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99;text-align:center;padding:20px}
-  .evt-bar{padding:8px 12px;border-radius:8px;font-weight:bold;font-size:12px;margin-bottom:8px;text-align:center}
-  .evt-eco{background:#d6eaf8;color:#1b4f72;border:1px solid #3498db}
-  .evt-bon{background:#d5f5e3;color:#145a32;border:1px solid #2ecc71}
-  .evt-ny{background:#fadbd8;color:#78281f;border:1px solid #e74c3c}
-  #fxLayer{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
-  @keyframes fall{0%{transform:translateY(-30px)}100%{transform:translateY(105vh)}}
-  .fx-p{position:fixed;top:-20px;animation:fall linear forwards}
-  .concert-on{box-shadow:inset 0 0 60px rgba(155,89,182,.35)}
+  .gi.off,.ki.off,.ai.off,.si.off{background:#e74c3c;color:#fff;border-color:#c0392b}
+  .game-box{max-width:440px;margin:10px 0 20px}
+  .g-btn{background:#8e44ad;color:#fff;border:none;padding:9px 14px;border-radius:7px;font-size:12px;font-weight:bold;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .g-area{margin-top:8px;background:var(--card);padding:10px;border-radius:8px;border:1px solid var(--bd)}
+  .g-board{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+  .gcell{height:40px;border-radius:6px;background:var(--th);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer}
+  .gcell.lit{background:#f1c40f;box-shadow:0 0 8px #f1c40f}
+  .lock-scr{position:fixed;inset:0;background:var(--cl);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:9999}
+  .lock-card{background:#1c212b;border:1px solid #323a48;padding:20px;border-radius:12px;max-width:340px;width:100%}
 </style>
 </head>
 <body>
 <div id="fxLayer"></div>
-<div id="lockScr" class="lock-scr hid"><div id="lockIco" style="font-size:42px">🔒</div><h2 id="lockTtl">Технические работы</h2><p id="lockTxt"></p><button class="btn" onclick="unlockOwner()">🔑 Вход для владельца</button></div>
 <div id="evtBar" class="evt-bar hid"></div>
-<div id="wr" class="card">
-  <div class="top">
-    <div class="ttl" onclick="tapSecret()">График отключений <span class="badge">ГПО</span> <button id="thmBtn" class="btn" onclick="togThm()">🌙 Темная</button></div>
-    <div id="clk" style="font-weight:bold;font-size:13px">Время: 00:00:00</div>
+<div id="lockScr" class="lock-scr hid">
+  <div class="lock-card">
+    <div id="lockIco" style="font-size:38px;margin-bottom:8px">🔒</div>
+    <div id="lockTtl" style="font-size:18px;font-weight:bold;margin-bottom:6px">Технические работы</div>
+    <div id="lockTxt" style="font-size:13px;color:#bdc3c7;margin-bottom:14px"></div>
+    <button class="btn" style="background:#2980b9;width:100%" onclick="unlockOwner()">🔑 Вход для владельца</button>
   </div>
-  <div class="row">
-    <button id="tab_1" class="btn" onclick="swDay(-1)">Вчера</button>
-    <button id="tab0" class="btn on" onclick="swDay(0)">Сегодня</button>
-    <button id="tab1" class="btn" onclick="swDay(1)">Завтра</button>
-    <button id="bE" class="btn" onclick="togAdm()">✏️ Изменить</button>
-    <button id="famBtn" class="btn hid" onclick="copyLink()">🔗 Ссылка для семьи</button>
-  </div>
+</div>
+<div class="top">
+  <div class="ttl" onclick="tapSecret()">График отключений <span class="bdg">ГПО</span> <button class="btn thm" id="thmBtn" onclick="togThm()">🌙 Темная</button></div>
+  <div class="clk" id="clk">Время: 00:00:00</div>
+</div>
+<div class="tabs">
+  <button class="tab" id="tab_1" onclick="swDay(-1)">Вчера</button>
+  <button class="tab on" id="tab0" onclick="swDay(0)">Сегодня</button>
+  <button class="tab" id="tab1" onclick="swDay(1)">Завтра</button>
+  <button class="btn" id="bE" onclick="togAdm()">✏️ Изменить</button>
+  <button class="btn fam hid" id="famBtn" onclick="copyLink()">🔗 Ссылка для семьи</button>
+</div>
+<div id="wr" class="box">
   <div class="leg">
-    <span><i class="box green"></i>Без отключения</span>
-    <span><i class="box yellow"></i>Возможное включение/отключение (30 мин)</span>
-    <span><i class="box light-red"></i>Запланированное отключение</span>
-    <span><i class="box red"></i>Добавленное отключение</span>
-    <span><i class="box dark-red"></i>100% отключение (о включении и речи не идет)</span>
+    <div class="li"><div class="lb green"></div>Без отключения</div>
+    <div class="li"><div class="lb yellow"></div>Возможное включение/отключение</div>
+    <div class="li"><div class="lb light-red"></div>Запланированное отключение</div>
+    <div class="li"><div class="lb red"></div>Добавленное отключение</div>
+    <div class="li"><div class="lb dark-red"></div>100% отключение (о включении и речи не идет)</div>
+    <div class="li"><div class="lb red bn"></div>Очередь отключена</div>
   </div>
-<div id="admBox" class="adm-box hid">
-    <div class="row">
-      <button id="bP" class="btn act" onclick="setT('paint')">🎨 Кисть</button>
-      <button id="bB" class="btn" onclick="setT('blink')">✨ Мигание</button>
-      <button id="bA" class="btn on" onclick="togA()">🕒 Авто: ВКЛ</button>
-      <button class="btn" style="background:#c0392b;color:#fff" onclick="clearAllTables()">🗑️ Очистить день</button>
+  <div class="ctl">
+    <button class="btn act hid" id="bP" onclick="setT('paint')">🎨 Кисть</button>
+    <button class="btn hid" id="bB" onclick="setT('blink')">✨ Мигание</button>
+    <button class="btn auto hid" id="bA" onclick="togA()">🕒 Авто: ВКЛ</button>
+  </div>
+  <div id="admRsn" class="adm-rsn hid">
+    <div style="width:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+      <button class="btn clr" onclick="clearAllTables()">🗑️ Очистить день</button>
       <span id="cldSt" style="font-size:11px;font-weight:bold"></span>
     </div>
-    <div class="row">
+    <div style="width:100%;border-top:1px solid var(--bd);padding-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
       <label style="font-weight:bold"><input type="checkbox" id="tbOn" onchange="saveTb()"> ⏱️ Таймер мигания с</label>
       <select id="tbS" onchange="saveTb()"></select><span>до</span><select id="tbE" onchange="saveTb()"></select>
       <label><input type="checkbox" id="tbGpo" checked onchange="saveTb()"> ГПО</label>
@@ -99,10 +129,10 @@
       <label><input type="checkbox" id="tbGko" checked onchange="saveTb()"> ГКО</label>
       <label><input type="checkbox" id="tbGao" checked onchange="saveTb()"> ГАО</label>
       <label><input type="checkbox" id="tbSgao" checked onchange="saveTb()"> СГАО</label>
-      <input id="tbQ" placeholder="Очереди (пусто = все)" oninput="saveTb()" style="width:145px">
+      <input id="tbQ" placeholder="Очереди (пусто = все)" oninput="saveTb()" style="width:140px">
     </div>
-    <div class="row">
-      <b>🤖 Умный диспетчер (1–11 очередей):</b>
+    <div style="width:100%;border-top:1px solid var(--bd);padding-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+      <b>🤖 Умный диспетчер:</b>
       <select id="necCmd">
         <option value="101">Отключить ровно 1 очередь</option>
         <option value="102">Отключить ровно 2 очереди</option>
@@ -120,16 +150,14 @@
       </select>
       <select id="apClr"><option value="light-red">Светло-красный</option><option value="red">Красный</option><option value="dark-red">Тёмно-красный</option></select>
       <span>Срок:</span><select id="apDurMin"></select><span>до</span><select id="apDurMax"></select>
-    </div>
-    <div class="row">
       <label><input type="checkbox" id="apGpoOn" checked> ГПО с</label><select id="apGpoS"></select><span>до</span><select id="apGpoE"></select>
       <label><input type="checkbox" id="apGeoOn" checked> ГЕО с</label><select id="apGeoS"></select><span>до</span><select id="apGeoE"></select>
       <button class="btn done" onclick="runAutoPaint()">⚡ Выполнить команду</button>
-      <button id="apUndo" class="btn hid" onclick="undoAutoPaint()">↩️ Отменить</button>
+      <button class="btn hid" id="apUndo" onclick="undoAutoPaint()">↩️ Отменить</button>
+      <div id="dispTip" style="width:100%;padding:6px 8px;background:var(--card);border-radius:5px;border:1px solid var(--bd)"></div>
     </div>
-    <div id="dispTip" style="padding:6px 8px;background:var(--card);border-radius:6px;border:1px solid var(--bd)"></div>
-    <div class="row">
-      <label style="font-weight:bold;color:#d35400"><input type="checkbox" id="yelOn" onchange="saveExtra()"> ⚡ Обход жёлтых (>1 жёлтой)</label>
+    <div style="width:100%;border-top:1px solid var(--bd);padding-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+      <label style="font-weight:bold;color:#d35400"><input type="checkbox" id="yelOn" onchange="saveExtra()"> ⚡ Обход жёлтых (&gt;1 жёлтой)</label>
       <select id="yelMode" onchange="saveExtra()">
         <option value="both">Оба (ГПО + ГЕО)</option>
         <option value="gpo">Только ГПО</option>
@@ -137,9 +165,7 @@
         <option value="gpo_q">Выборочно ГПО (очереди)</option>
         <option value="geo_q">Выборочно ГЕО (очереди)</option>
       </select>
-      <input id="yelQ" placeholder="Очереди: 1.1, 1.2" oninput="saveExtra()" style="width:140px">
-    </div>
-    <div class="row">
+      <input id="yelQ" placeholder="Очереди: 1.1, 1.2" oninput="saveExtra()" style="width:135px">
       <span style="font-weight:bold;color:#2980b9">✨ Скорость мигания:</span>
       <select id="spdVal" onchange="saveExtra()">
         <option value="0.1">0.1x</option><option value="0.2">0.2x</option><option value="0.3">0.3x</option><option value="0.4">0.4x</option>
@@ -153,9 +179,9 @@
         <option value="gpo_q">Только очереди ГПО</option>
         <option value="geo_q">Только очереди ГЕО</option>
       </select>
-      <input id="spdQ" placeholder="Очереди: 1.1, 1.2" oninput="saveExtra()" style="width:140px">
+      <input id="spdQ" placeholder="Очереди: 1.1, 1.2" oninput="saveExtra()" style="width:135px">
     </div>
-    <div class="row">
+    <div style="width:100%;border-top:1px solid var(--bd);padding-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
       <span>Причина:</span><select id="admQ" onchange="syncAdmSel()"></select>
       <select id="admR" onchange="setAdmRsn()">
         <option value="0">Без причины</option>
@@ -175,33 +201,36 @@
       </select>
     </div>
   </div>
-  <div class="row" style="margin-top:8px">
-    <input id="qIn" placeholder="Введите очередь (например: 1.1)" oninput="chkRsn()" style="flex:1;min-width:160px">
-    <select id="qAsk" onchange="chkRsn()"><option value="0">Почему отключили очередь?</option><option value="1">Узнать причину</option></select>
+  <div class="srch-box">
+    <input id="qIn" placeholder="Введите очередь (например: 1.1)" oninput="chkRsn()">
+    <select id="qAsk" onchange="chkRsn()"><option value="0">Выберите вопрос про эту очередь...</option><option value="1">Почему отключили очередь?</option></select>
+    <div id="qAns" class="srch-ans hid"></div>
   </div>
-  <div id="qAns" class="srch-ans hid"></div>
-  <div id="st1"></div>
+  <div id="st1" class="st-box"></div>
   <div class="tw"><table id="tb1"></table></div>
-</div>
-<div class="card">
-  <div style="font-weight:bold;font-size:13px;margin-bottom:4px">АВАРИЙНЫЕ ОТКЛЮЧЕНИЯ</div>
-  <div style="font-size:11px;font-weight:bold">ОЧЕРЕДИ ГАО / ГВО / ГКО / СГАО:</div>
-  <div id="gvo" class="bgrid"></div>
-  <div id="gko" class="bgrid"></div>
-  <div id="gao" class="bgrid"></div>
-  <div id="sgao" class="bgrid"></div>
-</div>
-<div class="card">
-  <div class="ttl">График отключений <span class="badge">ГЕО</span></div>
-  <div id="st2"></div>
-  <div class="tw"><table id="tb2"></table></div>
-</div>
-<div class="card">
-  <button class="btn" style="background:#8e44ad;color:#fff" onclick="togGame()">💡 Мини-игра без света: Поймай лампочку</button>
-  <div id="gameArea" class="hid" style="margin-top:8px">
-    <div class="row"><button class="btn done" onclick="startGame()">▶ Старт</button> <span>Счёт: <b id="gScore">0</b> | Рекорд: <b id="gBest">0</b></span></div>
-    <div id="gameGrid" class="ggrid"></div>
+  <div style="max-width:440px;margin-top:14px">
+    <div class="sec-t">АВАРИЙНЫЕ ОТКЛЮЧЕНИЯ</div>
+    <div id="gvo" class="ggrid"></div>
+    <div class="div-l"></div>
+    <div class="sec-t">ОЧЕРЕДИ КРИТИЧЕСКИХ АВАРИЙНЫХ ОТКЛЮЧЕНИЙ</div>
+    <div id="gko" class="kgrid"></div>
+    <div class="div-l"></div>
+    <div class="sec-t">ОЧЕРЕДИ ГЛОБАЛЬНЫХ АБСОЛЮТНЫХ ОТКЛЮЧЕНИЙ</div>
+    <div id="gao" class="agrid"></div>
+    <div class="div-l"></div>
+    <div class="sec-t">СПЛОШНОЕ ГЛОБАЛЬНОЕ АБСОЛЮТНОЕ ОТКЛЮЧЕНИЕ</div>
+    <div id="sgao" class="sgrid"></div>
   </div>
+  <div class="ttl" style="margin-top:16px;margin-bottom:8px">График отключений <span class="bdg">ГЕО</span></div>
+  <div id="st2" class="st-box"></div>
+  <div class="tw"><table id="tb2"></table></div>
+  <div class="game-box">
+    <button class="g-btn" onclick="togGame()">💡 Мини-игра без света: Поймай лампочку</button>
+    <div id="gameArea" class="g-area hid">
+      <div class="ctl"><button class="btn auto" onclick="startGame()">▶ Старт</button> <span>Счёт: <b id="gScore">0</b> | Рекорд: <b id="gBest">0</b></span></div>
+      <div id="gameGrid" class="g-board"></div>
+    </div>
+</div>
 </div>
 <script>
 let ed=0,tl='paint',au=1,siteMode="0",evtMode="0",taps=0,tapT=null,curDay=0,fxTimer=null,apBackup="";
@@ -211,7 +240,7 @@ let spdCfg={val:1,mode:'all',q:''};
 const ALL_Q=["1.1","1.2","2.1","2.2","3.1","3.2","4.1","4.2","5.1","5.2","6.1","6.2"];
 let isOwner=(location.search.includes('admin=1')||localStorage.getItem('gpo_owner')==='1');
 let qReasons={};const prevB={tb1:new Set(),tb2:new Set()},turnedOn={tb1:{},tb2:{}};
-const wr=document.getElementById('wr'),bP=document.getElementById('bP'),bB=document.getElementById('bB'),bA=document.getElementById('bA'),bE=document.getElementById('bE'),admBox=document.getElementById('admBox');
+const wr=document.getElementById('wr'),bP=document.getElementById('bP'),bB=document.getElementById('bB'),bA=document.getElementById('bA'),bE=document.getElementById('bE'),admRsn=document.getElementById('admRsn');
 function fmtD(o){const d=new Date();d.setDate(d.getDate()+o);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();}
 document.getElementById('tab_1').textContent="Вчера ("+fmtD(-1)+")";
 document.getElementById('tab0').textContent="Сегодня ("+fmtD(0)+")";
@@ -420,8 +449,8 @@ function resetGridVisuals(){document.querySelectorAll('td:not(.tc)').forEach(c=>
 function swDay(d){if(curDay===d)return;curDay=d;['tab_1','tab0','tab1'].forEach((id,idx)=>document.getElementById(id).classList.toggle('on',d===(idx-1)));resetGridVisuals();ldH();upd();}
 function applyLock(){const scr=document.getElementById('lockScr');if(!ed&&siteMode!=="0"){scr.classList.remove('hid');document.getElementById('lockIco').textContent=siteMode==="1"?"🛠️":"🔒";document.getElementById('lockTtl').textContent=siteMode==="1"?"Перерыв сайта":"Технические работы";document.getElementById('lockTxt').textContent=siteMode==="1"?"Сайт временно закрыт на перерыв. Пожалуйста, зайдите чуть позже.":"";}else scr.classList.add('hid');}
 function setSiteSt(){siteMode=document.getElementById('siteSt').value;svH();}
-function unlockOwner(){let p=prompt("Введите пароль владельца:");if(p==="12345"){ed=1;showOwnerBtns();wr.classList.add('edit');bE.textContent="✅ Готово";bE.classList.add('done');admBox.classList.remove('hid');document.getElementById('siteSt').value=siteMode;syncAdmSel();syncTbUi();syncExtraUi();setT('paint');applyLock();updDispTip();upd();}else if(p!==null)alert("Неверный пароль!");}
-function togAdm(){if(!ed)unlockOwner();else{ed=0;wr.classList.remove('edit');bE.textContent="✏️ Изменить";bE.classList.remove('done');admBox.classList.add('hid');svH();applyLock();upd();}}
+function unlockOwner(){let p=prompt("Введите пароль владельца:");if(p==="12345"){ed=1;showOwnerBtns();wr.classList.add('edit');bE.textContent="✅ Готово";bE.classList.add('done');[bP,bB,bA,admRsn].forEach(x=>x.classList.remove('hid'));document.getElementById('siteSt').value=siteMode;syncAdmSel();syncTbUi();syncExtraUi();setT('paint');applyLock();updDispTip();upd();}else if(p!==null)alert("Неверный пароль!");}
+function togAdm(){if(!ed)unlockOwner();else{ed=0;wr.classList.remove('edit');bE.textContent="✏️ Изменить";bE.classList.remove('done');[bP,bB,bA,admRsn].forEach(x=>x.classList.add('hid'));svH();applyLock();upd();}}
 function syncAdmSel(){let q=document.getElementById('admQ').value;document.getElementById('admR').value=(q!=='ALL'&&qReasons[q])?qReasons[q]:"0";}
 function setAdmRsn(){let q=document.getElementById('admQ').value,r=document.getElementById('admR').value;if(q==='ALL')ALL_Q.forEach(x=>{if(r==='0')delete qReasons[x];else qReasons[x]=r;});else{if(r==='0')delete qReasons[q];else qReasons[q]=r;}chkRsn();svH();}
 function resetAllRsn(){qReasons={};document.getElementById('admR').value="0";chkRsn();svH();}
@@ -429,7 +458,7 @@ function clearAllTables(){if(!confirm("Очистить график на выб
 function chkRsn(){let q=document.getElementById('qIn').value.trim().replace(',','.'),ans=document.getElementById('qAns');if(!q){ans.classList.add('hid');return;}ans.classList.remove('hid');let r=qReasons[q],txt=getRsnText(r,q);ans.textContent=txt||"Неизвестно";ans.className=txt?"srch-ans rsn-red":"srch-ans unk";}
 function setT(t){tl=t;bP.classList.toggle('act',t==='paint');bB.classList.toggle('act',t==='blink');if(t==='blink'){au=0;updA();svH();}}
 function togA(){au=!au;updA();if(au)setT('paint');svH();}
-function updA(){bA.textContent=au?"🕒 Авто: ВКЛ":"🕒 Авто: ВЫКЛ";bA.classList.toggle('on',au);}
+function updA(){bA.textContent=au?"🕒 Авто: ВКЛ":"🕒 Авто: ВЫКЛ";bA.classList.toggle('auto',au);}
 function cclk(c){if(!ed)return;if(tl==='paint'){let m=c.classList.contains('mb');c.className=c.classList.contains('green')?'yellow':c.classList.contains('yellow')?'light-red':c.classList.contains('light-red')?'red':c.classList.contains('red')?'dark-red':'green';if(m)c.classList.add('mb');}else c.classList.toggle('mb');svH();updDispTip();}
 function bclk(c){if(!ed)return;if(tl==='paint')c.classList.toggle('off');else c.classList.toggle('mb');svH();}
 function dayKey(){const d=new Date();d.setDate(d.getDate()+curDay);return 'd_'+d.getFullYear()+'_'+String(d.getMonth()+1).padStart(2,'0')+'_'+String(d.getDate()).padStart(2,'0');}
