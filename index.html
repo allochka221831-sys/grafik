@@ -4,315 +4,349 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>График отключений ГПО / ГЕО</title>
+<script>
+if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(r=>r.forEach(sw=>sw.unregister()));}
+</script>
 <style>
-  :root{--bg:#f4f6f9;--card:#fff;--tx:#333;--bd:#dcdcdc;--th:#eef2f7;--tc:#f9fafb;--cb:#2ecc71;--ct:#fff;--cub:#d6eaf8;--cut:#1b4f72;--dv:#e5e7eb;--cl:rgba(0,0,0,.78)}
-  body.dark{--bg:#12151c;--card:#1c212b;--tx:#e5e9f0;--bd:#323a48;--th:#252c38;--tc:#202632;--cb:#27ae60;--ct:#fff;--cub:#1e3a5f;--cut:#88c0d0;--dv:#2e3646;--cl:rgba(0,0,0,.88)}
-  body{font-family:Arial,sans-serif;background:var(--bg);color:var(--tx);padding:6px;margin:0;transition:.2s;overflow-x:hidden}
-  #fxLayer{position:fixed;inset:0;pointer-events:none;z-index:9998;overflow:hidden}
+  :root{--bg:#f4f6f9;--card:#fff;--tx:#333;--bd:#dcdcdc;--th:#eef2f7;--tc:#f9fafb;--cb:#eef2f7;--ct:#2c3e50;--cub:#d6eaf8;--cut:#1b4f72;--dv:#e5e7eb;--cl:rgba(0,0,0,.78)}
+  body.dark{--bg:#12151c;--card:#1c212b;--tx:#e5e9f0;--bd:#323a48;--th:#252c38;--tc:#202632;--cb:#252c38;--ct:#d8dee9;--cub:#1e3a5f;--cut:#88c0d0;--dv:#2e3646;--cl:rgba(0,0,0,.88)}
+  body{font-family:Arial,sans-serif;background:var(--bg);color:var(--tx);padding:10px;transition:.2s;overflow-x:hidden}
+  .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px}
+  .tg{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .t-col{display:flex;flex-direction:column}
+  .sub-lbl{font-size:11px;color:#6c7a89;font-weight:normal;margin-top:1px}
+  body.dark .sub-lbl{color:#9aa5b4}
+  h2{margin:0;color:var(--tx);font-size:16px}
+  .bdg{background:linear-gradient(135deg,#2980b9,#1f618d);color:#fff;font-weight:bold;font-size:13px;padding:3px 9px;border-radius:5px;letter-spacing:1px;user-select:none}
+  .fb{background:#16a085;color:#fff;border:none;padding:4px 9px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:bold}
+  .tb{background:var(--th);color:var(--tx);border:1px solid var(--bd);padding:4px 8px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:bold}
+  .clk{font-weight:bold;background:var(--cb);padding:4px 8px;border-radius:4px;font-size:12px;color:var(--ct)}
+  .ct{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+  .btn{background:#34495e;color:#fff;border:none;padding:5px 8px;border-radius:4px;cursor:pointer;font-size:11px;font-weight:bold}
+  .done{background:#27ae60}.act{background:#e67e22;box-shadow:0 0 0 2px #f39c12 inset}.auto{background:#2980b9}.hid{display:none!important}
+  .day-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .dtab{background:var(--card);color:var(--tx);border:2px solid var(--bd);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:bold;transition:.15s}
+  .dtab.on{background:#2980b9;color:#fff;border-color:#1f618d;box-shadow:0 2px 6px rgba(41,128,185,.35)}
+  .evt-bar{padding:9px 12px;border-radius:7px;margin-bottom:10px;max-width:480px;font-size:12px;font-weight:bold;line-height:1.35;box-shadow:0 3px 10px rgba(0,0,0,.2);color:#fff}
+  .evt-eco{background:linear-gradient(135deg,#d35400,#f39c12)}.evt-bon{background:linear-gradient(135deg,#1e8449,#2ecc71)}.evt-ny{background:linear-gradient(135deg,#1b4f72,#2980b9)}
+  .leg{display:flex;gap:10px;margin-bottom:10px;font-size:11px;flex-wrap:wrap;max-width:540px}
+  .li{display:flex;align-items:center;gap:4px}.box{width:13px;height:13px;border-radius:2px;border:1px solid var(--bd);flex-shrink:0}
+  .srch-box{background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:9px;margin-bottom:10px;max-width:480px;box-shadow:0 2px 5px rgba(0,0,0,.1)}
+  .srch-row{display:flex;flex-direction:column;gap:6px}
+  .srch-in{padding:6px 8px;border:1px solid var(--bd);border-radius:4px;background:var(--tc);color:var(--tx);font-size:12px;font-weight:bold;width:100%;box-sizing:border-box}
+  .srch-ans{margin-top:7px;padding:7px 9px;border-radius:4px;font-size:12px;font-weight:bold;line-height:1.35}
+  .ans-unk{background:#252c38;color:#ffffff}.ans-red{color:#ff5252;background:#3b1818;border-left:3px solid #e74c3c}
+  .adm-rsn{margin-top:8px;padding-top:8px;border-top:1px dashed var(--bd);display:flex;flex-direction:column;gap:5px}
+  .adm-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+  .adm-lbl{font-size:11px;font-weight:bold;color:#e67e22}
+  .rst-btn{background:#c0392b;color:#fff;border:none;padding:3px 7px;border-radius:4px;cursor:pointer;font-size:10px;font-weight:bold}
+  .cld-st{font-size:11px;font-weight:bold;padding:5px 8px;border-radius:4px;background:#252c38;color:#a9dfbf}
+  .ap-box{background:var(--tc);border:1px solid var(--bd);border-radius:6px;padding:7px;display:flex;flex-direction:column;gap:5px;margin-top:2px}
+  .ap-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;font-weight:bold}
+  .ap-sel{padding:4px 6px;border:1px solid var(--bd);border-radius:4px;background:var(--card);color:var(--tx);font-size:11px;font-weight:bold}
+  .ap-go{background:#8e44ad;color:#fff;border:none;padding:5px 9px;border-radius:4px;cursor:pointer;font-size:11px;font-weight:bold;flex:1}
+  .ap-undo{background:#7f8c8d;color:#fff;border:none;padding:5px 9px;border-radius:4px;cursor:pointer;font-size:11px;font-weight:bold}
+  .disp-tip{background:#1b2631;color:#d6eaf8;border-left:3px solid #3498db;padding:6px 8px;border-radius:4px;font-size:11px;line-height:1.4}
+  .wrap{background:var(--card);padding:8px;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.18);display:inline-block;max-width:100%}
+  .st-box{margin-bottom:8px;display:flex;flex-direction:column;gap:4px;max-width:480px}
+  .st-msg{padding:6px 9px;border-radius:5px;font-size:11px;font-weight:bold;line-height:1.35}
+  .st-off{background:#fdecea;color:#922b21;border-left:4px solid #e74c3c}.st-on{background:#eafaf1;color:#1e8449;border-left:4px solid #2ecc71}
+  body.dark .st-off{background:#3b1c1c;color:#f5b7b1}body.dark .st-on{background:#193626;color:#a9dfbf}
+  table{border-collapse:collapse;text-align:center;table-layout:fixed}
+  th,td{border:1px solid var(--bd);padding:0;width:24px;height:24px;box-sizing:border-box}
+  th{background:var(--th);font-weight:bold;position:sticky;top:0;z-index:2;font-size:10px;color:var(--tx)}
+  td:not(.tc){font-size:9px;font-weight:bold;color:var(--cl);user-select:none;line-height:22px}
+  .tc{font-weight:bold;background:var(--tc);width:84px;white-space:nowrap;padding:0 6px;font-size:10px;color:var(--tx)}
+  tr.cur .tc{background:var(--cub);color:var(--cut);border-left:3px solid #2980b9}
+  .sec-ttl{font-size:11px;font-weight:bold;text-align:center;margin-top:12px;margin-bottom:6px;padding-top:9px;border-top:1px solid var(--dv);letter-spacing:.4px;color:var(--tx)}
+  .gvo{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+  .gko,.gao,.sgao{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+  .gi,.ki,.ai,.si{background:#82e0aa;color:#143625;font-size:9px;font-weight:bold;text-align:center;padding:6px 6px;border-radius:4px;user-select:none;border:1px solid rgba(0,0,0,.15)}
+  .ki,.ai{min-width:58px}.si{min-width:90px;font-size:10px}.off{background:#e74c3c;color:#fff}
+  .t2{margin-top:14px;padding-top:12px;border-top:1px solid var(--dv)}
+  .green{background:#2ecc71}.yellow{background:#f1c40f}.light-red{background:#f1948a}.red{background:#e74c3c}.dark-red{background:#6e1414;color:#fff!important}
+  .edit td:not(.tc),.edit .gi,.edit .ki,.edit .ai,.edit .si{cursor:pointer}.edit .mb{outline:2px dashed #111;outline-offset:-2px}
+  .lock-scr{position:fixed;inset:0;background:#12151c;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;z-index:9999}
+  .lock-card{background:#1c212b;border:1px solid #323a48;border-radius:12px;padding:24px 20px;max-width:380px;width:100%;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+  .lock-ico{font-size:42px;margin-bottom:10px}.lock-ttl{font-size:20px;font-weight:bold;margin-bottom:8px;color:#f1c40f}.lock-txt{font-size:13px;color:#d8dee9;line-height:1.45;margin-bottom:18px}
+  .own-btn{background:transparent;color:#6c7a89;border:1px solid #2e3646;padding:6px 12px;border-radius:6px;font-size:11px;cursor:pointer}
+  .fx-layer{position:fixed;inset:0;pointer-events:none;z-index:9000;overflow:hidden}
   .fx-p{position:fixed;top:-30px;user-select:none;animation:fall linear forwards}
-  @keyframes fall{0%{transform:translateY(-20px) rotate(0deg);opacity:.95}100%{transform:translateY(105vh) rotate(360deg);opacity:.15}}
-  .evt-bar{max-width:1200px;margin:0 auto 6px;padding:7px 12px;border-radius:7px;font-weight:bold;font-size:12px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.08)}
-  .evt-eco{background:#d4efdf;color:#145a32;border:1px solid #27ae60}
-  .evt-bon{background:#fcf3cf;color:#7d6608;border:1px solid #f1c40f}
-  .evt-ny{background:#d6eaf8;color:#1b4f72;border:1px solid #3498db}
-  .concert-on{animation:rgbBg 4s infinite alternate}
-  @keyframes rgbBg{0%{box-shadow:inset 0 0 80px rgba(231,76,60,.22)}50%{box-shadow:inset 0 0 80px rgba(46,204,113,.22)}100%{box-shadow:inset 0 0 80px rgba(52,152,219,.22)}}
-  .top{max-width:1200px;margin:0 auto 6px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px}
-  .ttl{font-size:16px;font-weight:bold;color:#1e4d8c;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-  body.dark .ttl{color:#6cb2eb}
-  .bdg{background:#1e4d8c;color:#fff;padding:2px 8px;border-radius:5px;font-size:11px}
-  .clk{font-size:12px;font-weight:bold}
-  .tabs{max-width:1200px;margin:0 auto 6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-  .tab{padding:5px 11px;border:1px solid var(--bd);border-radius:5px;background:var(--card);color:var(--tx);cursor:pointer;font-size:11px;font-weight:bold}
-  .tab.on{background:#1e4d8c;color:#fff;border-color:#1e4d8c}
-  .box{max-width:1200px;margin:0 auto 10px;background:var(--card);padding:8px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
-  .leg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;font-size:10px;align-items:center}
-  .li{display:flex;align-items:center;gap:4px}
-  .lb{width:11px;height:11px;border-radius:2px;border:1px solid rgba(0,0,0,.15)}
-  .ctl{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px;align-items:center}
-  .btn{padding:5px 9px;border:none;border-radius:5px;cursor:pointer;font-size:11px;font-weight:bold;background:#34495e;color:#fff}
-  .btn.act{background:#2980b9;box-shadow:0 0 0 2px #85c1e9}
-  .btn.auto{background:#27ae60}.btn.done{background:#16a085}.btn.thm{background:#5d6d7e}
-  .btn.fam{background:#8e44ad}.btn.clr{background:#c0392b}
-  .hid{display:none!important}
-  .adm-rsn{background:var(--th);border:1px solid var(--bd);padding:6px 8px;border-radius:6px;margin-bottom:6px;display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:11px}
-  .adm-rsn select,.adm-rsn input,.srch-box input,.srch-box select{padding:4px 6px;border:1px solid var(--bd);border-radius:4px;background:var(--card);color:var(--tx);font-size:11px}
-  .srch-box{max-width:440px;margin-bottom:6px;padding:6px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--th);display:flex;flex-direction:column;gap:5px}
-  .srch-ans{padding:5px 7px;border-radius:4px;font-size:11px;font-weight:bold}
-  .rsn-red{background:#fadbd8;color:#922b21;border:1px solid #e74c3c}
-  .unk{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
-  .st-box{margin-bottom:6px;display:flex;flex-direction:column;gap:4px}
-  .st-msg{padding:5px 9px;border-radius:5px;font-size:11px;font-weight:bold}
-  .st-off{background:#fadbd8;color:#922b21;border:1px solid #e74c3c}
-  .st-on{background:#d4efdf;color:#145a32;border:1px solid #27ae60}
-  body.dark .st-off{background:rgba(231,76,60,.22);color:#ff7675}
-  body.dark .st-on{background:rgba(46,204,113,.22);color:#2ecc71}
-  .tw{overflow-x:auto}
-  table{width:100%;border-collapse:collapse;font-size:9px;text-align:center;table-layout:fixed}
-  th,td{border:1px solid var(--bd);padding:0 1px;height:12px;line-height:12px;user-select:none;overflow:hidden}
-  th{background:var(--th);font-weight:bold;height:16px}
-  .tc{background:var(--tc);font-weight:bold;white-space:nowrap;width:62px;color:var(--tx);padding:0 2px;font-size:8.5px}
-  .edit td:not(.tc){cursor:pointer}
-  .green{background:#2ecc71;color:#fff}.yellow{background:#f1c40f;color:#222}
-  .light-red{background:#ff7675;color:#fff}.red{background:#e74c3c;color:#fff}.dark-red{background:#78281f;color:#fff}
-  @keyframes blinkBlue{0%,100%{box-shadow:inset 0 0 0 2px #2980b9,0 0 6px #3498db;background-color:#3498db;color:#fff}50%{opacity:.55}}
-  .bn{animation:blinkBlue 1s infinite}
-  .cur td{border-top:2px solid #1e4d8c;border-bottom:2px solid #1e4d8c}
-  .cur .tc{background:var(--cub);color:var(--cut)}
-  .blk-wrap{max-width:440px;margin:0 0 10px;background:var(--card);padding:10px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
-  .sec-t{text-align:center;font-size:11px;font-weight:bold;margin:6px 0 4px;letter-spacing:.3px;text-transform:uppercase}
-  .div-l{border-top:1px solid var(--dv);margin:8px 0 6px}
-  .ggrid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
-  .kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;max-width:300px;margin:0 auto}
-  .agrid{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;max-width:200px;margin:0 auto}
-  .sgrid{display:grid;grid-template-columns:1fr;max-width:130px;margin:0 auto}
-  .gi,.ki,.ai,.si{background:var(--cb);border:1px solid rgba(0,0,0,.15);border-radius:4px;padding:4px 3px;text-align:center;font-weight:bold;font-size:10px;color:var(--ct);user-select:none}
-  .edit .gi,.edit .ki,.edit .ai,.edit .si{cursor:pointer}
-  .gi.off,.ki.off,.ai.off,.si.off{background:#e74c3c;color:#fff;border-color:#c0392b}
-  .game-box{max-width:440px;margin:8px 0 14px}
-  .g-btn{background:#8e44ad;color:#fff;border:none;padding:8px 12px;border-radius:6px;font-size:11px;font-weight:bold;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
-  .g-area{margin-top:6px;background:var(--card);padding:8px;border-radius:8px;border:1px solid var(--bd)}
-  .g-board{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:6px}
-  .gcell{height:36px;border-radius:5px;background:var(--th);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer}
-  .gcell.lit{background:#f1c40f;box-shadow:0 0 8px #f1c40f}
-  .lock-scr{position:fixed;inset:0;background:var(--cl);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:9999}
-  .lock-card{background:#1c212b;border:1px solid #323a48;padding:20px;border-radius:12px;max-width:340px;width:100%}
+  @keyframes fall{to{transform:translateY(105vh) rotate(360deg);opacity:.2}}
+  .concert-on{animation:concertPulse 1.4s infinite alternate}
+  @keyframes concertPulse{0%{box-shadow:inset 0 0 55px rgba(255,0,128,.55)}25%{box-shadow:inset 0 0 65px rgba(0,229,255,.55)}50%{box-shadow:inset 0 0 55px rgba(155,89,182,.6)}75%{box-shadow:inset 0 0 65px rgba(46,204,113,.55)}100%{box-shadow:inset 0 0 60px rgba(241,196,15,.6)}}
+  .game-box{margin-top:14px;padding-top:10px;border-top:1px dashed var(--bd)}
+  .game-btn{background:linear-gradient(135deg,#8e44ad,#2980b9);color:#fff;border:none;padding:7px 12px;border-radius:6px;font-size:11px;font-weight:bold;cursor:pointer}
+  .game-area{margin-top:8px;background:var(--tc);border:1px solid var(--bd);border-radius:8px;padding:10px;max-width:340px}
+  .game-hud{display:flex;justify-content:space-between;font-size:11px;font-weight:bold;margin-bottom:8px}
+  .game-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .gcell{height:46px;background:var(--card);border:1px solid var(--bd);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;user-select:none}
+  .gcell.lit{background:#f1c40f;box-shadow:0 0 12px #f1c40f}
+  @keyframes bBlueG{0%,100%{background:#2ecc71;color:var(--cl)}50%{background:#1e6bb8;color:#fff}}
+  @keyframes bBlueY{0%,100%{background:#f1c40f;color:var(--cl)}50%{background:#2980b9;color:#fff}}
+  @keyframes bBlueL{0%,100%{background:#f1948a;color:var(--cl)}50%{background:#2471a3;color:#fff}}
+  @keyframes bBlueR{0%,100%{background:#e74c3c;color:#fff}50%{background:#1b5fa7;color:#fff}}
+  @keyframes bBlueDR{0%,100%{background:#6e1414;color:#fff}50%{background:#2980b9;color:#fff;box-shadow:0 0 8px rgba(41,128,185,.85)}}
+  @keyframes bBlueB{0%,100%{background:#82e0aa;color:#143625}50%{background:#2980b9;color:#fff}}
+  .green.bn{animation:bBlueG 1s infinite}.yellow.bn{animation:bBlueY 1s infinite}
+  .light-red.bn{animation:bBlueL 1s infinite}.red.bn,.off.bn{animation:bBlueR 1s infinite}
+  .dark-red.bn{animation:bBlueDR 0.75s infinite}.gi.bn:not(.off),.ki.bn:not(.off),.ai.bn:not(.off),.si.bn:not(.off){animation:bBlueB 1s infinite}
 </style>
 </head>
 <body>
-<div id="fxLayer"></div>
-<div id="evtBar" class="evt-bar hid"></div>
-<div id="lockScr" class="lock-scr hid">
+<div class="fx-layer" id="fxLayer"></div>
+<div class="lock-scr hid" id="lockScr">
   <div class="lock-card">
-    <div id="lockIco" style="font-size:38px;margin-bottom:8px">🔒</div>
-    <div id="lockTtl" style="font-size:18px;font-weight:bold;margin-bottom:6px">Технические работы</div>
-    <div id="lockTxt" style="font-size:13px;color:#bdc3c7;margin-bottom:14px"></div>
-    <button class="btn" style="background:#2980b9;width:100%" onclick="unlockOwner()">🔑 Вход для владельца</button>
+    <div class="lock-ico" id="lockIco">⏸</div>
+    <div class="lock-ttl" id="lockTtl">Перерыв сайта</div>
+    <div class="lock-txt" id="lockTxt">График временно приостановлен. Пожалуйста, зайдите немного позже.</div>
+    <button class="own-btn hid" id="ownLockBtn" onclick="unlockOwner()">🔑 Вход для владельца</button>
   </div>
 </div>
 <div class="top">
-  <div class="ttl" onclick="tapSecret()">График отключений <span class="bdg">ГПО</span> <button class="btn thm" id="thmBtn" onclick="togThm()">🌙 Темная</button></div>
+  <div class="tg">
+    <div class="t-col"><h2>График отключений</h2><span class="sub-lbl">(График почасовых отключений)</span></div>
+    <span class="bdg" id="gpoBadge" onclick="tapSecret()">ГПО</span>
+    <button class="fb hid" id="famBtn" onclick="copyLink()">🔗 Ссылка для семьи</button>
+    <button class="tb" id="thmBtn" onclick="togThm()">🌙 Тема</button>
+  </div>
   <div class="clk" id="clk">Время: 00:00:00</div>
+  <div class="ct">
+    <button class="btn hid" id="bP" onclick="setT('paint')">🎨 Красить</button>
+    <button class="btn hid" id="bB" onclick="setT('blink')">✨ Ручное мигание</button>
+    <button class="btn hid" id="bA" onclick="togA()">⏱ Авто: ВКЛ</button>
+    <button class="btn hid" id="bE" onclick="togAdm()">🔒 Изменить</button>
+  </div>
 </div>
-<div class="tabs">
-  <button class="tab" id="tab_1" onclick="swDay(-1)">Вчера</button>
-  <button class="tab on" id="tab0" onclick="swDay(0)">Сегодня</button>
-  <button class="tab" id="tab1" onclick="swDay(1)">Завтра</button>
-  <button class="btn" id="bE" onclick="togAdm()">✏️ Изменить</button>
-  <button class="btn fam hid" id="famBtn" onclick="copyLink()">🔗 Ссылка для семьи</button>
+<div class="day-tabs">
+  <button class="dtab on" id="tab0" onclick="swDay(0)">📅 Сегодня</button>
+  <button class="dtab" id="tab1" onclick="swDay(1)">📅 Завтра</button>
 </div>
-<div id="wr" class="box">
-  <div class="leg">
-    <div class="li"><div class="lb green"></div>Без отключения</div>
-    <div class="li"><div class="lb yellow"></div>Возможное включение/отключение</div>
-    <div class="li"><div class="lb light-red"></div>Запланированное отключение</div>
-    <div class="li"><div class="lb red"></div>Добавленное отключение</div>
-    <div class="li"><div class="lb dark-red"></div>100% отключение (о включении и речи не идет)</div>
-    <div class="li"><div class="lb red bn"></div>Очередь отключена</div>
+<div class="evt-bar hid" id="evtBar"></div>
+<div class="leg">
+  <div class="li"><div class="box green"></div> Без отключения</div>
+  <div class="li"><div class="box yellow"></div> Возможное включение/отключение</div>
+  <div class="li"><div class="box light-red"></div> Запланированное отключение</div>
+  <div class="li"><div class="box red"></div> Добавленное отключение</div>
+  <div class="li"><div class="box dark-red"></div> 100% отключение (о включении и речи не идёт)</div>
+  <div class="li"><div class="box red bn"></div> Очередь отключена</div>
+</div>
+<div class="srch-box">
+  <div class="srch-row">
+    <input class="srch-in" id="qIn" type="text" placeholder="Введите очередь (например: 1.1)" oninput="chkRsn()">
+    <select class="srch-in" id="qAsk" onchange="chkRsn()">
+      <option value="">Выберите вопрос про эту очередь...</option>
+      <option value="1">Почему очередь отключена, хотя по графику должна быть включена?</option>
+    </select>
   </div>
-  <div class="ctl">
-    <button class="btn act hid" id="bP" onclick="setT('paint')">🎨 Кисть</button>
-    <button class="btn hid" id="bB" onclick="setT('blink')">✨ Мигание</button>
-    <button class="btn auto hid" id="bA" onclick="togA()">🕒 Авто: ВКЛ</button>
+  <div class="srch-ans ans-unk hid" id="qAns">Неизвестно</div>
+  <div class="adm-rsn hid" id="admRsn">
+    <div class="cld-st" id="cldSt">☁️ Облако: ожидание...</div>
+    <button class="rst-btn" style="padding:6px 8px;font-size:11px;margin-top:2px" onclick="clearAllTables()">🧹 Очистить выбранный день (все таблицы и кнопки)</button>
+    <div class="ap-box">
+      <span class="adm-lbl">⏱ Мигание по времени (расписание мигания):</span>
+      <div class="ap-row">
+        <label><input type="checkbox" id="tbOn" onchange="saveTb()"> Вкл</label>
+        <span>с</span><select class="ap-sel" id="tbS" onchange="saveTb()"></select>
+        <span>до</span><select class="ap-sel" id="tbE" onchange="saveTb()"></select>
+      </div>
+      <div class="ap-row">
+        <label><input type="checkbox" id="tbGpo" checked onchange="saveTb()"> ГПО</label>
+        <label><input type="checkbox" id="tbGeo" checked onchange="saveTb()"> ГЕО</label>
+        <label><input type="checkbox" id="tbGvo" checked onchange="saveTb()"> ГВО</label>
+        <label><input type="checkbox" id="tbGko" checked onchange="saveTb()"> ГКО</label>
+        <label><input type="checkbox" id="tbGao" checked onchange="saveTb()"> ГАО</label>
+        <label><input type="checkbox" id="tbSgao" checked onchange="saveTb()"> СГАО</label>
+      </div>
+      <div class="ap-row">
+        <input class="srch-in" id="tbQ" type="text" placeholder="Очереди (пусто = все, или 1.1, 2.2)" oninput="saveTb()">
+      </div>
+    </div>
+    <div class="ap-box">
+      <span class="adm-lbl">🧠 Умный диспетчер НЭК Укрэнерго:</span>
+      <div class="disp-tip" id="dispTip">Анализ нагрузки очередей...</div>
+      <div class="ap-row">
+        <span>Команда:</span>
+        <select class="ap-sel" id="necCmd" style="flex:1">
+          <option value="101">🎯 Ровно 1 очередь (по очереди с ротацией)</option>
+          <option value="102">🎯 Ровно 2 очереди (по очереди с ротацией)</option>
+          <option value="103">🎯 Ровно 3 очереди (по очереди с ротацией)</option>
+          <option value="104">🎯 Ровно 4 очереди (по очереди с ротацией)</option>
+          <option value="105">🎯 Ровно 5 очередей (по очереди с ротацией)</option>
+          <option value="106">🎯 Ровно 6 очередей (по очереди с ротацией)</option>
+          <option value="1">⚡ Добавить +1 очередь к текущему</option>
+          <option value="2">⚡ Добавить +2 очереди к текущему</option>
+          <option value="3">⚡ Добавить +3 очереди к текущему</option>
+          <option value="-1">🟢 Снять -1 очередь с текущего</option>
+          <option value="-2">🟢 Снять -2 очереди с текущего</option>
+        </select>
+      </div>
+      <div class="ap-row">
+        <label><input type="checkbox" id="apGpoOn" checked> ГПО</label>
+        <span>с</span><select class="ap-sel" id="apGpoS"></select>
+        <span>до</span><select class="ap-sel" id="apGpoE"></select>
+      </div>
+      <div class="ap-row">
+        <label><input type="checkbox" id="apGeoOn" checked> ГЕО</label>
+        <span>с</span><select class="ap-sel" id="apGeoS"></select>
+        <span>до</span><select class="ap-sel" id="apGeoE"></select>
+      </div>
+      <div class="ap-row">
+        <span>Цвет:</span>
+        <select class="ap-sel" id="apClr">
+          <option value="light-red">Светло-красный (по графику)</option>
+          <option value="red">Красный (добавленное)</option>
+          <option value="dark-red">Тёмно-красный (100% отключение)</option>
+          <option value="yellow">Жёлтый (возможное)</option>
+        </select>
+      </div>
+      <div class="ap-row">
+        <span>Длительность: от</span><select class="ap-sel" id="apDurMin"></select>
+        <span>до</span><select class="ap-sel" id="apDurMax"></select>
+      </div>
+      <div class="ap-row">
+        <button class="ap-go" onclick="runAutoPaint()">✨ Выполнить команду</button>
+        <button class="ap-undo hid" id="apUndo" onclick="undoAutoPaint()">↩️ Отменить</button>
+      </div>
+    </div>
+    <div class="adm-top" style="margin-top:4px"><span class="adm-lbl">🎉 Ивенты и атмосфера (для всех):</span></div>
+    <select class="srch-in" id="evtSel" onchange="setEvt()">
+      <option value="0">Обычный режим (без эффектов)</option>
+      <option value="13">🪩 Концертный свет (Мигание экрана)</option>
+      <option value="1">❄️ Атмосфера: Снегопад</option>
+      <option value="2">🍂 Атмосфера: Осенний листопад</option>
+      <option value="3">🎆 Атмосфера: Праздничный салют</option>
+      <option value="4">⚡ Баннер: Режим экономии энергии</option>
+      <option value="5">🔋 Баннер: Бонусный час со светом!</option>
+      <option value="6">🎄 Новогодний ивент (Баннер + Снег)</option>
+      <option value="7">⛈ Атмосфера: Гроза и молнии</option>
+      <option value="8">🌸 Атмосфера: Весенняя сакура</option>
+      <option value="9">❤️ Ивент: Сердечки и тепло</option>
+      <option value="10">🌧 Атмосфера: Дождь за окном</option>
+      <option value="11">🎃 Ивент: Хэллоуин</option>
+      <option value="12">📟 Атмосфера: Матрица (Зелёный код)</option>
+    </select>
+    <div class="adm-top" style="margin-top:4px"><span class="adm-lbl">🔒 Доступ к сайту (закрыть для всех):</span></div>
+    <select class="srch-in" id="siteSt" onchange="setSiteSt()">
+      <option value="0">🟢 Сайт открыт (работает для всех)</option>
+      <option value="1">⏸ Перерыв сайта (закрыть сайт)</option>
+      <option value="2">🛠 Технические работы (закрыть сайт)</option>
+    </select>
+    <div class="adm-top" style="margin-top:4px">
+      <span class="adm-lbl">🔒 Причина отключения очереди:</span>
+      <button class="rst-btn" onclick="resetAllRsn()">🧹 Сбросить все</button>
+    </div>
+    <select class="srch-in" id="admQ" onchange="syncAdmSel()"></select>
+    <select class="srch-in" id="admR" onchange="setAdmRsn()">
+      <option value="0">Не задано (для всех будет: Неизвестно)</option>
+      <option value="1">Эта очередь была отключена из-за резкого напряжения</option>
+      <option value="2">Эта очередь была отключена из-за того, что по этой очереди не пишут новости, поэтому её резко отключили</option>
+      <option value="3">Очередь сразу включить не получается из-за того, что когда она включается, по ней сразу начинаются новости, поэтому её сложно включить — идет сразу резкое напряжение</option>
+    </select>
   </div>
-  <div id="admRsn" class="adm-rsn hid">
-    <div style="width:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-      <button class="btn clr" onclick="clearAllTables()">🗑️ Очистить день</button>
-      <span id="cldSt" style="font-size:11px;font-weight:bold"></span>
+</div>
+<div class="wrap" id="wr">
+  <div class="st-box" id="st1"></div>
+  <table id="tb1"></table>
+  <div class="sec-ttl">АВАРИЙНЫЕ ОТКЛЮЧЕНИЯ</div>
+  <div class="gvo" id="gvo"></div>
+  <div class="sec-ttl">ОЧЕРЕДИ КРИТИЧЕСКИХ АВАРИЙНЫХ ОТКЛЮЧЕНИЙ</div>
+  <div class="gko" id="gko"></div>
+  <div class="sec-ttl">ОЧЕРЕДИ ГЛОБАЛЬНЫХ АБСОЛЮТНЫХ ОТКЛЮЧЕНИЙ</div>
+  <div class="gao" id="gao"></div>
+  <div class="sec-ttl">СПЛОШНОЕ ГЛОБАЛЬНОЕ АБСОЛЮТНОЕ ОТКЛЮЧЕНИЕ</div>
+  <div class="sgao" id="sgao"></div>
+  <div class="t2">
+    <div class="tg" style="margin-bottom:8px">
+      <div class="t-col"><h2>График отключений</h2><span class="sub-lbl">(График почасовых отключений)</span></div>
+      <span class="bdg">ГЕО</span>
     </div>
-    <div style="width:100%;border-top:1px solid var(--bd);padding-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-      <label style="font-weight:bold"><input type="checkbox" id="tbOn" onchange="saveTb()"> ⏱️ Таймер мигания с</label>
-      <select id="tbS" onchange="saveTb()"></select><span>до</span><select id="tbE" onchange="saveTb()"></select>
-      <label><input type="checkbox" id="tbGpo" checked onchange="saveTb()"> ГПО</label>
-      <label><input type="checkbox" id="tbGeo" checked onchange="saveTb()"> ГЕО</label>
-      <label><input type="checkbox" id="tbGvo" checked onchange="saveTb()"> ГВО</label>
-      <label><input type="checkbox" id="tbGko" checked onchange="saveTb()"> ГКО</label>
-      <label><input type="checkbox" id="tbGao" checked onchange="saveTb()"> ГАО</label>
-      <label><input type="checkbox" id="tbSgao" checked onchange="saveTb()"> СГАО</label>
-      <input id="tbQ" placeholder="Очереди (пусто = все)" oninput="saveTb()" style="width:140px">
-    </div>
-    <div style="width:100%;border-top:1px solid var(--bd);padding-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-      <b>🤖 Умный диспетчер:</b>
-      <select id="necCmd">
-        <option value="101">Отключить ровно 1 очередь</option>
-        <option value="102">Отключить ровно 2 очереди</option>
-        <option value="103">Отключить ровно 3 очереди</option>
-        <option value="104">Отключить ровно 4 очереди</option>
-        <option value="105">Отключить ровно 5 очередей</option>
-        <option value="106">Отключить ровно 6 очередей</option>
-        <option value="107">Отключить ровно 7 очередей</option>
-        <option value="108">Отключить ровно 8 очередей</option>
-        <option value="109">Отключить ровно 9 очередей</option>
-        <option value="110">Отключить ровно 10 очередей</option>
-        <option value="111">Отключить ровно 11 очередей</option>
-        <option value="1">+1 очередь к текущим</option><option value="2">+2 очереди</option><option value="3">+3 очереди</option>
-        <option value="-1">-1 очередь (снять)</option><option value="-2">-2 очереди</option><option value="-3">-3 очереди</option>
-      </select>
-      <select id="apClr"><option value="light-red">Светло-красный</option><option value="red">Красный</option><option value="dark-red">Тёмно-красный</option></select>
-      <span>Срок:</span><select id="apDurMin"></select><span>до</span><select id="apDurMax"></select>
-      <label><input type="checkbox" id="apGpoOn" checked> ГПО с</label><select id="apGpoS"></select><span>до</span><select id="apGpoE"></select>
-      <label><input type="checkbox" id="apGeoOn" checked> ГЕО с</label><select id="apGeoS"></select><span>до</span><select id="apGeoE"></select>
-      <button class="btn done" onclick="runAutoPaint()">⚡ Выполнить команду</button>
-      <button class="btn hid" id="apUndo" onclick="undoAutoPaint()">↩️ Отменить</button>
-      <div id="dispTip" style="width:100%;padding:6px 8px;background:var(--card);border-radius:5px;border:1px solid var(--bd)"></div>
-    </div>
-    <div style="width:100%;border-top:1px solid var(--bd);padding-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-      <label style="font-weight:bold;color:#d35400"><input type="checkbox" id="yelOn" onchange="saveExtra()"> ⚡ Обход жёлтых (&gt;1 жёлтой)</label>
-      <select id="yelMode" onchange="saveExtra()">
-        <option value="both">Оба (ГПО + ГЕО)</option>
-        <option value="gpo">Только ГПО</option>
-        <option value="geo">Только ГЕО</option>
-        <option value="gpo_q">Выборочно ГПО (очереди)</option>
-        <option value="geo_q">Выборочно ГЕО (очереди)</option>
-      </select>
-      <input id="yelQ" placeholder="Очереди: 1.1, 1.2" oninput="saveExtra()" style="width:135px">
-      <span style="font-weight:bold;color:#2980b9">✨ Скорость мигания:</span>
-      <select id="spdVal" onchange="saveExtra()">
-        <option value="0.1">0.1x</option><option value="0.2">0.2x</option><option value="0.3">0.3x</option><option value="0.4">0.4x</option>
-        <option value="1" selected>1x (стандарт)</option>
-        <option value="2">2x</option><option value="3">3x</option><option value="4">4x</option><option value="5">5x</option><option value="6">6x</option>
-      </select>
-      <select id="spdMode" onchange="saveExtra()">
-        <option value="all">Все (ГПО и ГЕО)</option>
-        <option value="gpo_all">Все ГПО</option>
-        <option value="geo_all">Все ГЕО</option>
-        <option value="gpo_q">Только очереди ГПО</option>
-        <option value="geo_q">Только очереди ГЕО</option>
-      </select>
-      <input id="spdQ" placeholder="Очереди: 1.1, 1.2" oninput="saveExtra()" style="width:135px">
-    </div>
-    <div style="width:100%;border-top:1px solid var(--bd);padding-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-      <span>Причина:</span><select id="admQ" onchange="syncAdmSel()"></select>
-      <select id="admR" onchange="setAdmRsn()">
-        <option value="0">Без причины</option>
-        <option value="1">Резкое напряжение</option>
-        <option value="2">Нет новостей по очереди</option>
-        <option value="3">Сложное включение (новости)</option>
-      </select>
-      <button class="btn" onclick="resetAllRsn()">Сбросить причины</button>
-      <span>Режим сайта:</span>
-      <select id="siteSt" onchange="setSiteSt()"><option value="0">Открыт</option><option value="1">Перерыв</option><option value="2">Тех. работы</option></select>
-      <span>Эффект:</span>
-      <select id="evtSel" onchange="setEvt()">
-        <option value="0">Обычный</option><option value="1">❄️ Снег</option><option value="2">🌸 Весна</option><option value="3">🍁 Осень</option>
-        <option value="4">💡 Бережное</option><option value="5">⚡ Бонус час</option><option value="6">🎄 Новый год</option><option value="7">🌩️ Гроза</option>
-        <option value="8">💮 Сакура</option><option value="9">❤️ Сердечки</option><option value="10">🌧️ Дождь</option><option value="11">🎃 Хэллоуин</option>
-        <option value="12">💻 Матрица</option><option value="13">🎵 Концерт</option>
-      </select>
-    </div>
+    <div class="st-box" id="st2"></div>
+    <table id="tb2"></table>
   </div>
-  <div class="srch-box">
-    <input id="qIn" placeholder="Введите очередь (например: 1.1)" oninput="chkRsn()">
-    <select id="qAsk" onchange="chkRsn()"><option value="0">Выберите вопрос про эту очередь...</option><option value="1">Почему отключили очередь?</option></select>
-    <div id="qAns" class="srch-ans hid"></div>
-  </div>
-  <div id="st1" class="st-box"></div>
-  <div class="tw"><table id="tb1"></table></div>
-  <div style="max-width:440px;margin-top:14px">
-    <div class="sec-t">АВАРИЙНЫЕ ОТКЛЮЧЕНИЯ</div>
-    <div id="gvo" class="ggrid"></div>
-    <div class="div-l"></div>
-    <div class="sec-t">ОЧЕРЕДИ КРИТИЧЕСКИХ АВАРИЙНЫХ ОТКЛЮЧЕНИЙ</div>
-    <div id="gko" class="kgrid"></div>
-    <div class="div-l"></div>
-    <div class="sec-t">ОЧЕРЕДИ ГЛОБАЛЬНЫХ АБСОЛЮТНЫХ ОТКЛЮЧЕНИЙ</div>
-    <div id="gao" class="agrid"></div>
-    <div class="div-l"></div>
-    <div class="sec-t">СПЛОШНОЕ ГЛОБАЛЬНОЕ АБСОЛЮТНОЕ ОТКЛЮЧЕНИЕ</div>
-    <div id="sgao" class="sgrid"></div>
-  </div>
-  <div class="ttl" style="margin-top:16px;margin-bottom:8px">График отключений <span class="bdg">ГЕО</span></div>
-  <div id="st2" class="st-box"></div>
-  <div class="tw"><table id="tb2"></table></div>
   <div class="game-box">
-    <button class="g-btn" onclick="togGame()">💡 Мини-игра без света: Поймай лампочку</button>
-    <div id="gameArea" class="g-area hid">
-      <div class="ctl"><button class="btn auto" onclick="startGame()">▶ Старт</button> <span>Счёт: <b id="gScore">0</b> | Рекорд: <b id="gBest">0</b></span></div>
-      <div id="gameGrid" class="g-board"></div>
+    <button class="game-btn" onclick="togGame()">🎮 Мини-игра без света: Поймай лампочку</button>
+    <div class="game-area hid" id="gameArea">
+      <div class="game-hud"><span>Очки: <b id="gScore">0</b></span><span>Рекорд: <b id="gBest">0</b></span><span style="color:#e67e22;cursor:pointer" onclick="startGame()">▶ Старт</span></div>
+      <div class="game-grid" id="gameGrid"></div>
     </div>
-</div>
+  </div>
 </div>
 <script>
 let ed=0,tl='paint',au=1,siteMode="0",evtMode="0",taps=0,tapT=null,curDay=0,fxTimer=null,apBackup="";
-let tbCfg={on:0,s:26,e:32,mask:'111111',q:''};
-let yelCfg={on:0,mode:'both',q:''};
-let spdCfg={val:1,mode:'all',q:''};
+let tbCfg={on:0,s:26,e:32,mask:"111111",q:""};
 const ALL_Q=["1.1","1.2","2.1","2.2","3.1","3.2","4.1","4.2","5.1","5.2","6.1","6.2"];
 let isOwner=(location.search.includes('admin=1')||localStorage.getItem('gpo_owner')==='1');
-let qReasons={};const prevB={tb1:new Set(),tb2:new Set()},turnedOn={tb1:{},tb2:{}};
-const wr=document.getElementById('wr'),bP=document.getElementById('bP'),bB=document.getElementById('bB'),bA=document.getElementById('bA'),bE=document.getElementById('bE'),admRsn=document.getElementById('admRsn');
 function fmtD(o){const d=new Date();d.setDate(d.getDate()+o);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();}
-document.getElementById('tab_1').textContent="Вчера ("+fmtD(-1)+")";
-document.getElementById('tab0').textContent="Сегодня ("+fmtD(0)+")";
-document.getElementById('tab1').textContent="Завтра ("+fmtD(1)+")";
-function showOwnerBtns(){isOwner=true;try{localStorage.setItem('gpo_owner','1');}catch(e){}document.getElementById('famBtn').classList.remove('hid');}
+document.getElementById('tab0').textContent="📅 Сегодня ("+fmtD(0)+")";
+document.getElementById('tab1').textContent="📅 Завтра ("+fmtD(1)+")";
+function showOwnerBtns(){isOwner=true;try{localStorage.setItem('gpo_owner','1');}catch(e){}['famBtn','bE','ownLockBtn'].forEach(i=>document.getElementById(i).classList.remove('hid'));}
 if(isOwner)showOwnerBtns();
 function tapSecret(){taps++;clearTimeout(tapT);tapT=setTimeout(()=>{taps=0;},1500);if(taps>=5){taps=0;showOwnerBtns();}}
-function togThm(){let d=document.body.classList.toggle('dark');document.getElementById('thmBtn').textContent=d?"☀️ Светлая":"🌙 Темная";localStorage.setItem('gpo_d',d?'1':'0');}
-if(localStorage.getItem('gpo_d')==='1'){document.body.classList.add('dark');document.getElementById('thmBtn').textContent="☀️ Светлая";}
-function mkT(id,qs){
-  let h="<tr><th class='tc'>Время</th>"+qs.map(q=>"<th>"+q+"</th>").join("")+"</tr>",b="";
-  for(let s=0;s<48;s++){let sh=String(Math.floor(s/2)).padStart(2,'0'),sm=s%2?"30":"00",eh=String(Math.floor((s+1)/2)).padStart(2,'0'),em=(s+1)%2?"30":"00";b+="<tr class='s"+s+"'><td class='tc'>"+sh+":"+sm+"-"+eh+":"+em+"</td>"+qs.map(q=>"<td class='green' onclick='cclk(this)'>"+q+"</td>").join("")+"</tr>";}
-  document.getElementById(id).innerHTML=h+b;
-}
-mkT('tb1',ALL_Q);mkT('tb2',ALL_Q);
-let g1="",g2="",g3="";
-for(let i=1;i<=24;i++)g1+="<div class='gi' onclick='bclk(this)'>ГВО "+i+"</div>";
-for(let i=1;i<=3;i++)g2+="<div class='ki' onclick='bclk(this)'>ГКО "+i+"</div>";
-for(let i=1;i<=2;i++)g3+="<div class='ai' onclick='bclk(this)'>ГАО "+i+"</div>";
-document.getElementById('gvo').innerHTML=g1;document.getElementById('gko').innerHTML=g2;document.getElementById('gao').innerHTML=g3;
-document.getElementById('sgao').innerHTML="<div class='si' onclick='bclk(this)'>СГАО</div>";
-document.getElementById('admQ').innerHTML=ALL_Q.map(q=>"<option value='"+q+"'>Очередь "+q+"</option>").join("")+"<option value='ALL'>Все очереди сразу</option>";
 (function fillApTimes(){
   let opts="";
   for(let s=0;s<=48;s++){let hh=String(Math.floor(s/2)).padStart(2,'0'),mm=s%2?"30":"00";opts+="<option value='"+s+"'>"+hh+":"+mm+"</option>";}
-  ['apGpoS','apGpoE','apGeoS','apGeoE','tbS','tbE'].forEach(id=>{document.getElementById(id).innerHTML=opts;});
-  document.getElementById('apGpoS').value="0";document.getElementById('apGpoE').value="12";document.getElementById('apGeoS').value="0";document.getElementById('apGeoE').value="12";document.getElementById('tbS').value="26";document.getElementById('tbE').value="32";
-  let dopts="";
-  for(let d=1;d<=24;d++){let h=Math.floor(d/2),m=d%2?"30":"00";dopts+="<option value='"+d+"'>"+(h>0?h+" ч ":"")+(d%2||h===0?m+" мин":"")+"</option>";}
-  ['apDurMin','apDurMax'].forEach(id=>{document.getElementById(id).innerHTML=dopts;});
+  ['apGpoS','apGpoE','apGeoS','apGeoE','tbS','tbE'].forEach(id=>document.getElementById(id).innerHTML=opts);
+  document.getElementById('apGpoS').value="0";document.getElementById('apGpoE').value="12";
+  document.getElementById('apGeoS').value="0";document.getElementById('apGeoE').value="12";
+  document.getElementById('tbS').value="26";document.getElementById('tbE').value="32";
+  let dOpts="";
+  for(let d=1;d<=24;d++){let h=Math.floor(d/2),m=d%2?"30":"00";dOpts+="<option value='"+d+"'>"+(h>0?h+" ч ":"")+(d%2||h===0?m+" мин":"")+"</option>";}
+  ['apDurMin','apDurMax'].forEach(id=>document.getElementById(id).innerHTML=dOpts);
   document.getElementById('apDurMin').value="2";document.getElementById('apDurMax').value="5";
 })();
 function syncTbUi(){
-  document.getElementById('tbOn').checked=!!tbCfg.on;document.getElementById('tbS').value=String(tbCfg.s);document.getElementById('tbE').value=String(tbCfg.e);
+  document.getElementById('tbOn').checked=!!tbCfg.on;
+  document.getElementById('tbS').value=String(tbCfg.s);
+  document.getElementById('tbE').value=String(tbCfg.e);
   ['tbGpo','tbGeo','tbGvo','tbGko','tbGao','tbSgao'].forEach((id,i)=>{document.getElementById(id).checked=(tbCfg.mask[i]==='1');});
   document.getElementById('tbQ').value=tbCfg.q;
 }
 function saveTb(){
-  tbCfg.on=document.getElementById('tbOn').checked?1:0;tbCfg.s=parseInt(document.getElementById('tbS').value,10);tbCfg.e=parseInt(document.getElementById('tbE').value,10);
+  tbCfg.on=document.getElementById('tbOn').checked?1:0;
+  tbCfg.s=parseInt(document.getElementById('tbS').value,10);
+  tbCfg.e=parseInt(document.getElementById('tbE').value,10);
   tbCfg.mask=['tbGpo','tbGeo','tbGvo','tbGko','tbGao','tbSgao'].map(id=>document.getElementById(id).checked?'1':'0').join('');
-  tbCfg.q=document.getElementById('tbQ').value.replace(/[_|]/g,'').trim();svH();upd();
+  tbCfg.q=document.getElementById('tbQ').value.replace(/[_-]/g,'').trim();
+  svH();upd();
 }
-function isOff(c){return c&&(c.classList.contains('light-red')||c.classList.contains('yellow')||c.classList.contains('red')||c.classList.contains('dark-red'));}
 function getQueueStats(tbId){
-  const tb=document.getElementById(tbId),hdr=[...tb.querySelectorAll('th:not(.tc)')].map(th=>th.textContent.trim()),pref=(tbId==='tb1'?'ГПО ':'ГЕО ');
-  const counts=hdr.map((q,i)=>({q:q,fullQ:pref+q,idx:i,slots:0}));
-  for(let s=0;s<48;s++)tb.querySelector('tr.s'+s).querySelectorAll('td:not(.tc)').forEach((c,i)=>{if(isOff(c))counts[i].slots++;});
+  const tb=document.getElementById(tbId);if(!tb)return[];
+  const hdr=[...tb.querySelectorAll('th:not(.tc)')].map(th=>th.textContent.trim());
+  const counts=hdr.map((q,i)=>({q:q,idx:i,slots:0}));
+  for(let s=0;s<48;s++){
+    const cells=tb.querySelector('tr.s'+s).querySelectorAll('td:not(.tc)');
+    cells.forEach((c,i)=>{if(isOff(c))counts[i].slots++;});
+  }
   return counts;
 }
-function fmtslots(sl){let m=sl*30;return Math.floor(m/60)+" ч "+(m%60?m%60+" мин":"");}
+function fmtSlots(sl){let m=sl*30;return Math.floor(m/60)+" ч "+(m%60?m%60+" мин":"");}
 function updDispTip(){
-  const tip=document.getElementById('dispTip'),st=[...getQueueStats('tb1'),...getQueueStats('tb2')].sort((a,b)=>b.slots-a.slots);
-  const maxQ=st[0],minQ=st[st.length-1];
-  if(maxQ.slots===0){tip.innerHTML="🟢 Все очереди чистые (0 ч отключений). Выберите команду (1–11 очередей) и нажмите <b>Выполнить команду</b>.";return;}
-  tip.innerHTML="🔴 <b>Больше всех без света:</b> "+maxQ.fullQ+" ("+fmtslots(maxQ.slots)+") — лучше снять ей.<br>🟢 <b>Больше всех со светом:</b> "+minQ.fullQ+" ("+fmtslots(48-minQ.slots)+" со светом / "+fmtslots(minQ.slots)+" без) — можно добавить ей.";
+  const tip=document.getElementById('dispTip');if(!tip)return;
+  const st=getQueueStats('tb1');if(!st.length)return;
+  const sorted=[...st].sort((a,b)=>b.slots-a.slots);
+  const maxQ=sorted,minQ=sorted[sorted.length-1];
+  if(maxQ.slots===0){tip.innerHTML="🟢 Все очереди чистые (0 ч отключений). Выберите команду, время и нажмите <b>Выполнить команду</b>.";return;}
+  tip.innerHTML="🔴 <b>Больше всех без света:</b> "+maxQ.q+" ("+fmtSlots(maxQ.slots)+") — лучше снять ей.<br>🟢 <b>Меньше всех без света:</b> "+minQ.q+" ("+fmtSlots(minQ.slots)+") — можно добавить ей.";
 }
 function paintIntervalCrossDay(tbId,ci,sStart,totalSlots,clr,tomCarry){
-  const tb=document.getElementById(tbId),sEnd=Math.min(48,sStart+totalSlots),overflow=(sStart+totalSlots)-48;
+  const tb=document.getElementById(tbId);
+  const sEnd=Math.min(48,sStart+totalSlots);
+  const overflow=(sStart+totalSlots)-48;
   for(let s=sStart;s<sEnd;s++){
     const c=tb.querySelector('tr.s'+s).querySelectorAll('td:not(.tc)')[ci];
     const isFirst=(s===sStart)&&!isOff(s>0?tb.querySelector('tr.s'+(s-1)).querySelectorAll('td:not(.tc)')[ci]:null);
     const isLast=(s===sEnd-1)&&overflow<=0&&!isOff(s<47?tb.querySelector('tr.s'+(s+1)).querySelectorAll('td:not(.tc)')[ci]:null);
     c.className=(isFirst||isLast)?'yellow':clr;
   }
-  if(overflow>0&&curDay===0)tomCarry.push({tbId:tbId,ci:ci,slots:Math.min(48,overflow),clr:clr});
+  if(overflow>0&&curDay===0){tomCarry.push({tbId:tbId,ci:ci,slots:Math.min(48,overflow),clr:clr});}
 }
 function smartPaintTable(tbId,sFrom,sTo,clr,cmd,dMin,dMax,tomCarry){
   const tb=document.getElementById(tbId),cols=tb.querySelector('tr').children.length-1;
   const pickDur=()=>dMin+Math.floor(Math.random()*(Math.max(0,dMax-dMin)+1));
-  if(cmd>=101&&cmd<=111){
+  if(cmd>=101&&cmd<=106){
     const targetQ=Math.min(cols,cmd-100);
-    for(let s=sFrom;s<sTo;s++)tb.querySelector('tr.s'+s).querySelectorAll('td:not(.tc)').forEach(c=>{if(!c.classList.contains('mb'))c.className='green';});
+    for(let s=sFrom;s<sTo;s++)tb.querySelector('tr.s'+s).querySelectorAll('td:not(.tc)').forEach(c=>{if(c.className!=='mb')c.className='green';});
     const qEnd=new Array(cols).fill(0),qUsed=new Array(cols).fill(0);
     for(let s=sFrom;s<sTo;s++){
       let activeNow=0;for(let ci=0;ci<cols;ci++)if(qEnd[ci]>s)activeNow++;
@@ -322,13 +356,16 @@ function smartPaintTable(tbId,sFrom,sTo,clr,cmd,dMin,dMax,tomCarry){
         for(let ci=0;ci<cols;ci++){
           if(qEnd[ci]<=s){
             const prevOff=(s>0&&isOff(tb.querySelector('tr.s'+(s-1)).querySelectorAll('td:not(.tc)')[ci]))?1:0;
-            cand.push({ci:ci,score:getQueueStats(tbId)[ci].slots*10+qUsed[ci]*5+prevOff*20+Math.random()});
+            const totalDay=getQueueStats(tbId)[ci].slots;
+            cand.push({ci:ci,score:totalDay*10+qUsed[ci]*5+prevOff*20+Math.random()});
           }
         }
         cand.sort((a,b)=>a.score-b.score);
         for(let k=0;k<Math.min(need,cand.length);k++){
-          let ci=cand[k].ci,dur=pickDur();if(s+dur>sTo&&sTo<48)dur=Math.max(1,sTo-s);
-          paintIntervalCrossDay(tbId,ci,s,dur,clr,tomCarry);qEnd[ci]=s+dur;qUsed[ci]++;
+          let ci=cand[k].ci,dur=pickDur();
+          if(s+dur>sTo&&sTo<48)dur=Math.max(1,sTo-s);
+          paintIntervalCrossDay(tbId,ci,s,dur,clr,tomCarry);
+          qEnd[ci]=s+dur;qUsed[ci]++;
         }
       }
     }
@@ -336,9 +373,16 @@ function smartPaintTable(tbId,sFrom,sTo,clr,cmd,dMin,dMax,tomCarry){
     let s=sFrom;
     while(s<sTo){
       let dur=pickDur();
-      const stats=getQueueStats(tbId).sort((a,b)=>(a.slots+(s>0&&isOff(tb.querySelector('tr.s'+(s-1)).querySelectorAll('td:not(.tc)')[a.idx])?3:0))-(b.slots+(s>0&&isOff(tb.querySelector('tr.s'+(s-1)).querySelectorAll('td:not(.tc)')[b.idx])?3:0)));
+      const stats=getQueueStats(tbId).sort((a,b)=>{
+        const pA=(s>0&&isOff(tb.querySelector('tr.s'+(s-1)).querySelectorAll('td:not(.tc)')[a.idx]))?3:0;
+        const pB=(s>0&&isOff(tb.querySelector('tr.s'+(s-1)).querySelectorAll('td:not(.tc)')[b.idx]))?3:0;
+        return (a.slots+pA)-(b.slots+pB);
+      });
       let added=0;
-      for(let k=0;k<stats.length&&added<cmd;k++){let ci=stats[k].idx;if(!isOff(tb.querySelector('tr.s'+s).querySelectorAll('td:not(.tc)')[ci])){paintIntervalCrossDay(tbId,ci,s,dur,clr,tomCarry);stats[k].slots+=dur;added++;}}
+      for(let k=0;k<stats.length&&added<cmd;k++){
+        let ci=stats[k].idx;
+        if(!isOff(tb.querySelector('tr.s'+s).querySelectorAll('td:not(.tc)')[ci])){paintIntervalCrossDay(tbId,ci,s,dur,clr,tomCarry);stats[k].slots+=dur;added++;}
+      }
       s+=dur;
     }
   }else{
@@ -352,8 +396,8 @@ function smartPaintTable(tbId,sFrom,sTo,clr,cmd,dMin,dMax,tomCarry){
         for(let x=s;x<sEnd;x++)if(isOff(tb.querySelector('tr.s'+x).querySelectorAll('td:not(.tc)')[ci]))hasOff=true;
         if(hasOff){
           for(let x=s;x<sEnd;x++)tb.querySelector('tr.s'+x).querySelectorAll('td:not(.tc)')[ci].className='green';
-          if(s>0){const pc=tb.querySelector('tr.s'+(s-1)).querySelectorAll('td:not(.tc)')[ci];if(isOff(pc))pc.className='yellow';}
-          if(sEnd<48){const nc=tb.querySelector('tr.s'+sEnd).querySelectorAll('td:not(.tc)')[ci];if(isOff(nc))nc.className='yellow';}
+          if(s>0){const pC=tb.querySelector('tr.s'+(s-1)).querySelectorAll('td:not(.tc)')[ci];if(isOff(pC))pC.className='yellow';}
+          if(sEnd<48){const nC=tb.querySelector('tr.s'+sEnd).querySelectorAll('td:not(.tc)')[ci];if(isOff(nC))nC.className='yellow';}
           freed++;
         }
       }
@@ -369,18 +413,21 @@ function saveTomorrowCarry(tomCarry){
   fetch('https://'+host+'/'+tKey+'.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(raw=>{
     const tmp=document.createElement('div');
     tmp.innerHTML="<table id='t_tb1'>"+document.getElementById('tb1').innerHTML+"</table><table id='t_tb2'>"+document.getElementById('tb2').innerHTML+"</table>";
-    tmp.querySelectorAll('td:not(.tc)').forEach(c=>{c.className='green';});
+    tmp.querySelectorAll('td:not(.tc)').forEach(c=>c.className='green');
     if(typeof raw==='string'&&raw.includes('_')){
-      let cs=raw.split('_')[1],cls=['green','yellow','light-red','red','dark-red'];
+      let cs=raw.split('_')[1]||'',cls=['green','yellow','light-red','red','dark-red'];
       tmp.querySelectorAll('td:not(.tc)').forEach((c,i)=>{let v=parseInt(cs[i]||'0',10);c.className=cls[v%5]+(v>=5?' mb':'');});
     }
     tomCarry.forEach(item=>{
       const tTb=tmp.querySelector('#t_'+item.tbId);
-      for(let s=0;s<item.slots;s++){const c=tTb.querySelector('tr.s'+s).querySelectorAll('td:not(.tc)')[item.ci];c.className=(s===item.slots-1)?'yellow':item.clr;}
+      for(let s=0;s<item.slots;s++){
+        const c=tTb.querySelector('tr.s'+s).querySelectorAll('td:not(.tc)')[item.ci];
+        c.className=(s===item.slots-1)?'yellow':item.clr;
+      }
     });
     let newCs=[...tmp.querySelectorAll('td:not(.tc)')].map(c=>(c.classList.contains('yellow')?1:c.classList.contains('light-red')?2:c.classList.contains('red')?3:c.classList.contains('dark-red')?4:0)+(c.classList.contains('mb')?5:0)).join('');
-    let p=getCode().split('_');p[1]=newCs;
-    let tomCode=p.join('_');
+    let curParts=getCode().split('_');
+    let tomCode='1_'+newCs+'_'+curParts[2]+'_000000000000_'+curParts[4]+'_'+curParts[5]+'_'+(curParts[6]||'');
     try{localStorage.setItem('gpo_saved_'+tKey,tomCode);}catch(e){}
     fetch('https://'+host+'/'+tKey+'.json',{method:'PUT',body:JSON.stringify(tomCode)});
   });
@@ -401,14 +448,19 @@ function applyEvt(){
   const bar=document.getElementById('evtBar'),sel=document.getElementById('evtSel'),fx=document.getElementById('fxLayer');
   if(sel)sel.value=evtMode;bar.className='evt-bar hid';fx.classList.remove('concert-on');clearInterval(fxTimer);fx.innerHTML='';
   let chars=[],spd=550,bolt=false;
-  if(evtMode==="1")chars=["❄️"];else if(evtMode==="2")chars=["🌸","🌷"];else if(evtMode==="3")chars=["🍁","🍂","🍃"];
-  else if(evtMode==="4"){bar.textContent="💡 Внимание! Включен режим бережного потребления электроэнергии.";bar.className="evt-bar evt-eco";}
-  else if(evtMode==="5"){bar.textContent="⚡ Хорошие новости! Действует бонусный час со светом!";bar.className="evt-bar evt-bon";}
-  else if(evtMode==="6"){chars=["🎄","✨","🎁"];bar.textContent="🎄 С праздниками! Тепла и стабильного света!";bar.className="evt-bar evt-ny";}
-  else if(evtMode==="7"){chars=["⚡","🌩️"];spd=350;bolt=true;}else if(evtMode==="8")chars=["🌸","💮"];
+  if(evtMode==="1")chars=["❄️"];
+  else if(evtMode==="2")chars=["🍂","🍁"];
+  else if(evtMode==="3")chars=["✨","🎆","🎇"];
+  else if(evtMode==="4"){bar.textContent="⚡ Внимание! Включен режим бережного потребления электроэнергии.";bar.className="evt-bar evt-eco";}
+  else if(evtMode==="5"){bar.textContent="🔋 Хорошие новости! Действует бонусный час со светом!";bar.className="evt-bar evt-bon";}
+  else if(evtMode==="6"){chars=["❄️","🎄"];bar.textContent="🎄 С праздниками! Тепла и стабильного света!";bar.className="evt-bar evt-ny";}
+  else if(evtMode==="7"){chars=["⚡","💧"];spd=350;bolt=true;}
+  else if(evtMode==="8")chars=["🌸","💮"];
   else if(evtMode==="9"){chars=["❤️","💖"];bar.textContent="❤️ Желаем тепла и хорошего настроения!";bar.className="evt-bar evt-eco";}
-  else if(evtMode==="10"){chars=["💧","🌧️"];spd=220;}else if(evtMode==="11"){chars=["🦇","🎃","🕸️"];bar.textContent="🎃 Вечерний мистический режим!";bar.className="evt-bar evt-eco";}
-  else if(evtMode==="12"){chars=["0","1","⚡"];spd=180;}else if(evtMode==="13"){fx.classList.add('concert-on');chars=["🎵","🎶","🎸"];spd=400;}
+  else if(evtMode==="10"){chars=["💧","🌧"];spd=220;}
+  else if(evtMode==="11"){chars=["🎃","👻"];bar.textContent="🎃 Вечерний мистический режим!";bar.className="evt-bar evt-eco";}
+  else if(evtMode==="12"){chars=["0","1","⚡"];spd=180;}
+  else if(evtMode==="13"){fx.classList.add('concert-on');chars=["🪩","✨","🎵"];spd=400;}
   if(chars.length){
     fxTimer=setInterval(()=>{
       if(document.hidden)return;
@@ -424,123 +476,87 @@ function applyEvt(){
 function setEvt(){evtMode=document.getElementById('evtSel').value;applyEvt();svH();}
 let gScore=0,gBest=parseInt(localStorage.getItem('gpo_gbest')||'0',10),gLit=-1,gInt=null;
 document.getElementById('gBest').textContent=gBest;
-(function(){const gr=document.getElementById('gameGrid');for(let i=0;i<12;i++){const c=document.createElement('div');c.className='gcell';c.textContent='💡';c.onclick=()=>{if(i===gLit){gScore++;document.getElementById('gScore').textContent=gScore;if(gScore>gBest){gBest=gScore;localStorage.setItem('gpo_gbest',gBest);document.getElementById('gBest').textContent=gBest;}c.classList.remove('lit');c.textContent='💡';gLit=-1;}};gr.appendChild(c);}})();
+(function(){const gr=document.getElementById('gameGrid');for(let i=0;i<12;i++){const c=document.createElement('div');c.className='gcell';c.textContent='🔌';c.onclick=()=>{if(i===gLit){gScore++;document.getElementById('gScore').textContent=gScore;if(gScore>gBest){gBest=gScore;localStorage.setItem('gpo_gbest',gBest);document.getElementById('gBest').textContent=gBest;}c.classList.remove('lit');c.textContent='🔌';gLit=-1;}};gr.appendChild(c);}})();
 function togGame(){document.getElementById('gameArea').classList.toggle('hid');}
-function startGame(){gScore=0;document.getElementById('gScore').textContent='0';clearInterval(gInt);const cs=document.querySelectorAll('#gameGrid .gcell');gInt=setInterval(()=>{cs.forEach(x=>{x.classList.remove('lit');x.textContent='💡';});gLit=Math.floor(Math.random()*12);cs[gLit].classList.add('lit');cs[gLit].textContent='⚡';},750);}
-function saveExtra(){
-  yelCfg.on=document.getElementById('yelOn').checked?1:0;
-  yelCfg.mode=document.getElementById('yelMode').value;
-  yelCfg.q=document.getElementById('yelQ').value.replace(/[_|]/g,'').trim();
-  spdCfg.val=parseFloat(document.getElementById('spdVal').value)||1;
-  spdCfg.mode=document.getElementById('spdMode').value;
-  spdCfg.q=document.getElementById('spdQ').value.replace(/[_|]/g,'').trim();
-  svH();upd();
+function startGame(){gScore=0;document.getElementById('gScore').textContent='0';clearInterval(gInt);const cs=document.querySelectorAll('#gameGrid .gcell');gInt=setInterval(()=>{cs.forEach(x=>{x.classList.remove('lit');x.textContent='🔌';});gLit=Math.floor(Math.random()*12);cs[gLit].classList.add('lit');cs[gLit].textContent='💡';},750);}
+function getRsnText(r,q){return r==="1"?"Эта очередь была отключена из-за резкого напряжения":r==="2"?"Эта очередь была отключена из-за того, что по этой очереди не пишут новости, поэтому её резко отключили":r==="3"?"Очередь "+q+" сразу включить не получается из-за того, что когда она включается, по ней сразу начинаются новости, поэтому её сложно включить — идет сразу резкое напряжение":"";}
+let qReasons={};const prevB={tb1:new Set(),tb2:new Set()},turnedOn={tb1:{},tb2:{}};
+const wr=document.getElementById('wr'),bP=document.getElementById('bP'),bB=document.getElementById('bB'),bA=document.getElementById('bA'),bE=document.getElementById('bE'),admRsn=document.getElementById('admRsn');
+document.getElementById('admQ').innerHTML=ALL_Q.map(q=>"<option value='"+q+"'>Очередь "+q+"</option>").join("")+"<option value='ALL'>Все очереди сразу</option>";
+function togThm(){let d=document.body.classList.toggle('dark');document.getElementById('thmBtn').textContent=d?"☀️ Светлая":"🌙 Темная";localStorage.setItem('gt',d?'1':'0');}
+if(localStorage.getItem('gt')==='1'){document.body.classList.add('dark');document.getElementById('thmBtn').textContent="☀️ Светлая";}
+function mkT(id,qs){
+  let h="<tr><th class='tc'>Время</th>"+qs.map(q=>"<th>"+q+"</th>").join("")+"</tr>",b="";
+  for(let s=0;s<48;s++){let sh=String(Math.floor(s/2)).padStart(2,"0"),sm=s%2?"30":"00",eh=String(Math.floor((s+1)/2)).padStart(2,"0"),em=(s+1)%2?"30":"00";b+="<tr class='s"+s+"'><td class='tc'>"+sh+"."+sm+"-"+eh+"."+em+"</td>"+qs.map(q=>"<td class='green' onclick='cClk(this)'>"+q+"</td>").join("")+"</tr>";}
+  document.getElementById(id).innerHTML=h+b;
 }
-function syncExtraUi(){
-  document.getElementById('yelOn').checked=!!yelCfg.on;
-  document.getElementById('yelMode').value=yelCfg.mode||'both';
-  document.getElementById('yelQ').value=yelCfg.q||'';
-  document.getElementById('spdVal').value=String(spdCfg.val||1);
-  document.getElementById('spdMode').value=spdCfg.mode||'all';
-  document.getElementById('spdQ').value=spdCfg.q||'';
-}
-function getRsnText(r,q){return r==="1"?"Эта очередь была отключена из-за резкого напряжения":r==="2"?"Эта очередь была отключена из-за того, что по этой очереди не пишут новости, поэтому её резко отключили":r==="3"?"Очередь "+q+" сразу включить не получается из-за того, что когда она включается, по ней сразу начинаются новости, поэтому её сложно включить — идёт сразу резкое напряжение":"";}
-function resetGridVisuals(){document.querySelectorAll('td:not(.tc)').forEach(c=>c.className='green');document.querySelectorAll('.gi,.ki,.ai,.si').forEach(b=>b.classList.remove('off','mb'));qReasons={};document.getElementById('admR').value="0";prevB.tb1.clear();prevB.tb2.clear();turnedOn.tb1={};turnedOn.tb2={};chkRsn();updDispTip();}
-function swDay(d){if(curDay===d)return;curDay=d;['tab_1','tab0','tab1'].forEach((id,idx)=>document.getElementById(id).classList.toggle('on',d===(idx-1)));resetGridVisuals();ldH();upd();}
-function applyLock(){const scr=document.getElementById('lockScr');if(!ed&&siteMode!=="0"){scr.classList.remove('hid');document.getElementById('lockIco').textContent=siteMode==="1"?"🛠️":"🔒";document.getElementById('lockTtl').textContent=siteMode==="1"?"Перерыв сайта":"Технические работы";document.getElementById('lockTxt').textContent=siteMode==="1"?"Сайт временно закрыт на перерыв. Пожалуйста, зайдите чуть позже.":"";}else scr.classList.add('hid');}
+mkT('tb1',ALL_Q);mkT('tb2',ALL_Q);
+let g1="",g2="",g3="";
+for(let i=1;i<=24;i++)g1+="<div class='gi' onclick='bClk(this)'>ГВО "+i+"</div>";
+for(let i=1;i<=3;i++)g2+="<div class='ki' onclick='bClk(this)'>ГКО "+i+"</div>";
+for(let i=1;i<=2;i++)g3+="<div class='ai' onclick='bClk(this)'>ГАО "+i+"</div>";
+document.getElementById('gvo').innerHTML=g1;document.getElementById('gko').innerHTML=g2;document.getElementById('gao').innerHTML=g3;
+document.getElementById('sgao').innerHTML="<div class='si' onclick='bClk(this)'>СГАО</div>";
+function resetGridVisuals(){document.querySelectorAll('td:not(.tc)').forEach(c=>c.className='green');document.querySelectorAll('.gi').forEach(b=>b.className='gi');document.querySelectorAll('.ki').forEach(b=>b.className='ki');document.querySelectorAll('.ai').forEach(b=>b.className='ai');document.querySelectorAll('.si').forEach(b=>b.className='si');qReasons={};document.getElementById('admR').value="0";prevB.tb1.clear();prevB.tb2.clear();turnedOn.tb1={};turnedOn.tb2={};chkRsn();updDispTip();}
+function swDay(d){if(curDay===d)return;curDay=d;document.getElementById('tab0').classList.toggle('on',d===0);document.getElementById('tab1').classList.toggle('on',d===1);resetGridVisuals();ldH();upd();}
+function applyLock(){const scr=document.getElementById('lockScr');if(!ed&&siteMode!=="0"){scr.classList.remove('hid');document.getElementById('lockIco').textContent=siteMode==="1"?"⏸":"🛠";document.getElementById('lockTtl').textContent=siteMode==="1"?"Перерыв сайта":"Технические работы";document.getElementById('lockTxt').textContent=siteMode==="1"?"Сайт временно закрыт на перерыв. Пожалуйста, зайдите чуть позже.":"";}else scr.classList.add('hid');}
 function setSiteSt(){siteMode=document.getElementById('siteSt').value;svH();}
-function unlockOwner(){let p=prompt("Введите пароль владельца:");if(p==="12345"){ed=1;showOwnerBtns();wr.classList.add('edit');bE.textContent="✅ Готово";bE.classList.add('done');[bP,bB,bA,admRsn].forEach(x=>x.classList.remove('hid'));document.getElementById('siteSt').value=siteMode;syncAdmSel();syncTbUi();syncExtraUi();setT('paint');applyLock();updDispTip();upd();}else if(p!==null)alert("Неверный пароль!");}
-function togAdm(){if(!ed)unlockOwner();else{ed=0;wr.classList.remove('edit');bE.textContent="✏️ Изменить";bE.classList.remove('done');[bP,bB,bA,admRsn].forEach(x=>x.classList.add('hid'));svH();applyLock();upd();}}
+function unlockOwner(){let p=prompt("Введите пароль владельца:");if(p==="12345"){ed=1;showOwnerBtns();wr.classList.add('edit');bE.textContent="✅ Готово";bE.classList.add('done');[bP,bB,bA,admRsn].forEach(x=>x.classList.remove('hid'));document.getElementById('siteSt').value=siteMode;syncAdmSel();syncTbUi();setT('paint');applyLock();updDispTip();upd();}else if(p!==null)alert("Неверный пароль!");}
+function syncBlink(){const bns=document.querySelectorAll('.bn');bns.forEach(e=>{e.style.animation='none';});void document.body.offsetWidth;bns.forEach(e=>{e.style.animation='';});}
+function togAdm(){if(!ed)unlockOwner();else{ed=0;wr.classList.remove('edit');bE.textContent="🔒 Изменить";bE.classList.remove('done');[bP,bB,bA,admRsn].forEach(x=>x.classList.add('hid'));svH();applyLock();upd();syncBlink();}}
 function syncAdmSel(){let q=document.getElementById('admQ').value;document.getElementById('admR').value=(q!=='ALL'&&qReasons[q])?qReasons[q]:"0";}
-function setAdmRsn(){let q=document.getElementById('admQ').value,r=document.getElementById('admR').value;if(q==='ALL')ALL_Q.forEach(x=>{if(r==='0')delete qReasons[x];else qReasons[x]=r;});else{if(r==='0')delete qReasons[q];else qReasons[q]=r;}chkRsn();svH();}
+function syncAdmSel(){let q=document.getElementById('admQ').value;document.getElementById('admR').value=(q!=='ALL'&&qReasons[q])?qReasons[q]:"0";}
+function setAdmRsn(){let q=document.getElementById('admQ').value,r=document.getElementById('admR').value;if(q==='ALL'){ALL_Q.forEach(x=>{if(r==='0')delete qReasons[x];else qReasons[x]=r;});}else{if(r==='0')delete qReasons[q];else qReasons[q]=r;}chkRsn();svH();}
 function resetAllRsn(){qReasons={};document.getElementById('admR').value="0";chkRsn();svH();}
 function clearAllTables(){if(!confirm("Очистить график на выбранный день?"))return;resetGridVisuals();svH();upd();}
-function chkRsn(){let q=document.getElementById('qIn').value.trim().replace(',','.'),ans=document.getElementById('qAns');if(!q){ans.classList.add('hid');return;}ans.classList.remove('hid');let r=qReasons[q],txt=getRsnText(r,q);ans.textContent=txt||"Неизвестно";ans.className=txt?"srch-ans rsn-red":"srch-ans unk";}
+function chkRsn(){let q=document.getElementById('qIn').value.trim().replace(',','.'),ask=document.getElementById('qAsk').value,ans=document.getElementById('qAns');if(!q||!ask){ans.classList.add('hid');return;}ans.classList.remove('hid');let r=qReasons[q],txt=getRsnText(r,q);ans.textContent=txt||"Неизвестно";ans.className=txt?"srch-ans ans-red":"srch-ans ans-unk";}
 function setT(t){tl=t;bP.classList.toggle('act',t==='paint');bB.classList.toggle('act',t==='blink');if(t==='blink'){au=0;updA();svH();}}
 function togA(){au=!au;updA();if(au)setT('paint');svH();}
-function updA(){bA.textContent=au?"🕒 Авто: ВКЛ":"🕒 Авто: ВЫКЛ";bA.classList.toggle('auto',au);}
-function cclk(c){if(!ed)return;if(tl==='paint'){let m=c.classList.contains('mb');c.className=c.classList.contains('green')?'yellow':c.classList.contains('yellow')?'light-red':c.classList.contains('light-red')?'red':c.classList.contains('red')?'dark-red':'green';if(m)c.classList.add('mb');}else c.classList.toggle('mb');svH();updDispTip();}
-function bclk(c){if(!ed)return;if(tl==='paint')c.classList.toggle('off');else c.classList.toggle('mb');svH();}
+function updA(){bA.textContent=au?"⏱ Авто: ВКЛ":"⏱ Авто: ВЫКЛ";bA.classList.toggle('auto',au);}
+function cClk(c){if(!ed)return;if(tl==='paint'){let m=c.classList.contains('mb');c.className=c.classList.contains('green')?'yellow':c.classList.contains('yellow')?'light-red':c.classList.contains('light-red')?'red':c.classList.contains('red')?'dark-red':'green';if(m)c.classList.add('mb');}else c.classList.toggle('mb');svH();updDispTip();}
+function bClk(e){if(ed){if(tl==='paint')e.classList.toggle('off');else e.classList.toggle('mb');svH();}}
 function dayKey(){const d=new Date();d.setDate(d.getDate()+curDay);return 'd_'+d.getFullYear()+'_'+String(d.getMonth()+1).padStart(2,'0')+'_'+String(d.getDate()).padStart(2,'0');}
 function getCode(){
   let cs=[...document.querySelectorAll('td:not(.tc)')].map(c=>(c.classList.contains('yellow')?1:c.classList.contains('light-red')?2:c.classList.contains('red')?3:c.classList.contains('dark-red')?4:0)+(c.classList.contains('mb')?5:0)).join('');
   let bs=[...document.querySelectorAll('.gi,.ki,.ai,.si')].map(b=>(b.classList.contains('off')?1:0)+(b.classList.contains('mb')?2:0)).join('');
   let rs=ALL_Q.map(q=>qReasons[q]||'0').join('');
-  let tbStr=tbCfg.on+'+'+tbCfg.s+'+'+tbCfg.e+'+'+tbCfg.mask+'+'+tbCfg.q;
-  let exStr=yelCfg.on+'+'+yelCfg.mode+'+'+yelCfg.q+'+'+spdCfg.val+'+'+spdCfg.mode+'+'+spdCfg.q;
-  return (au?'1':'0')+'_'+cs+'_'+bs+'_'+rs+'_'+siteMode+'_'+evtMode+'_'+tbStr+'_'+exStr;
+  let tbStr=tbCfg.on+'-'+tbCfg.s+'-'+tbCfg.e+'-'+tbCfg.mask+'-'+tbCfg.q;
+  return (au?'1':'0')+'_'+cs+'_'+bs+'_'+rs+'_'+siteMode+'_'+evtMode+'_'+tbStr;
 }
 function applyCode(h){
   if(!h||!h.includes('_')){resetGridVisuals();upd();return;}
-  let [a,cs,bs,rs,sm,em,tbs,exs]=h.split('_');au=(a==='1');updA();siteMode=(sm==='1'||sm==='2')?sm:"0";evtMode=em||"0";document.getElementById('siteSt').value=siteMode;
-  if(tbs&&tbs.includes('+')){let p=tbs.split('+');tbCfg={on:p[0]==='1'?1:0,s:parseInt(p[1]||'26',10),e:parseInt(p[2]||'32',10),mask:p[3]||'111111',q:p[4]||''};}
-  if(exs&&exs.includes('+')){let x=exs.split('+');yelCfg={on:x[0]==='1'?1:0,mode:x[1]||'both',q:x[2]||''};spdCfg={val:parseFloat(x[3]||'1')||1,mode:x[4]||'all',q:x[5]||''};}
-  syncTbUi();syncExtraUi();
+  let [a,cs,bs,rs,sm,em,tbs]=h.split('_');au=(a==='1');updA();siteMode=(sm==='1'||sm==='2')?sm:"0";evtMode=em||"0";document.getElementById('siteSt').value=siteMode;
+  if(tbs&&tbs.includes('-')){let p=tbs.split('-');tbCfg={on:p[0]==='1'?1:0,s:parseInt(p[1]||'26',10),e:parseInt(p[2]||'32',10),mask:p[3]||'111111',q:p[4]||''};}
+  syncTbUi();
   let cls=['green','yellow','light-red','red','dark-red'];
   document.querySelectorAll('td:not(.tc)').forEach((c,i)=>{let v=parseInt(cs[i]||'0',10);c.className=cls[v%5]+(v>=5?' mb':'');});
   document.querySelectorAll('.gi,.ki,.ai,.si').forEach((b,i)=>{let v=parseInt(bs[i]||'0',10);b.classList.toggle('off',v%2===1);b.classList.toggle('mb',v>=2);});
-  qReasons={};if(rs)ALL_Q.forEach((q,i)=>{if(rs[i]&&rs[i]!=='0')qReasons[q]=rs[i];});
+  qReasons={};if(rs){ALL_Q.forEach((q,i)=>{if(rs[i]&&rs[i]!=='0')qReasons[q]=rs[i];});}
   try{localStorage.setItem('gpo_saved_'+dayKey(),h);}catch(e){}
   chkRsn();applyLock();applyEvt();updDispTip();upd();
 }
-function svH(){let code=getCode();try{localStorage.setItem('gpo_saved_'+dayKey(),code);}catch(e){}const st=document.getElementById('cldSt');if(st)st.textContent="⏳ Отправка...";const host='grafik-mk-'+'default-rtdb'+'.firebaseio.com';fetch('https://'+host+'/'+dayKey()+'.json',{method:'PUT',body:JSON.stringify(code)}).then(r=>{if(!r.ok)throw new Error('Код '+r.status);return r.json();}).then(()=>{if(st)st.textContent="✅ Записано в облако!";updDispTip();}).catch(e=>{if(st)st.textContent="❌ Ошибка: "+e.message;});}
+function svH(){let code=getCode();try{localStorage.setItem('gpo_saved_'+dayKey(),code);}catch(e){}const st=document.getElementById('cldSt');if(st)st.textContent="⏳ Отправка...";const host='grafik-mk-'+'default-rtdb'+'.firebaseio.com';fetch('https://'+host+'/'+dayKey()+'.json',{method:'PUT',body:JSON.stringify(code)}).then(r=>{if(!r.ok)throw new Error('Код '+r.status);return r.json();}).then(()=>{if(st)st.textContent="✅ Записано в облако! У всех обновится само";updDispTip();}).catch(e=>{if(st)st.textContent="❌ Ошибка: "+e.message;});}
 function pullCloud(){if(ed)return;const host='grafik-mk-'+'default-rtdb'+'.firebaseio.com';fetch('https://'+host+'/'+dayKey()+'.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(typeof d==='string')applyCode(d);else{resetGridVisuals();try{localStorage.removeItem('gpo_saved_'+dayKey());}catch(e){}upd();}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullCloud();});
 function ldH(){resetGridVisuals();let loc="";try{loc=localStorage.getItem('gpo_saved_'+dayKey())||'';}catch(e){}if(loc)applyCode(loc);pullCloud();}
 function copyLink(){let l=location.origin+location.pathname;if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(l).then(shC).catch(()=>prompt("Ссылка:",l));else prompt("Ссылка:",l);}
 function shC(){let b=document.getElementById('famBtn');b.textContent="✅ Скопировано!";setTimeout(()=>{b.textContent="🔗 Ссылка для семьи";},2500);}
+function isOff(c){return c&&(c.classList.contains('red')||c.classList.contains('light-red')||c.classList.contains('yellow')||c.classList.contains('dark-red'));}
 function getRow(tb,s){return tb.querySelector('tr.s'+s);}
 function updStatus(tbId,stId,cur,remMin,nowMs){
   if(curDay!==0){document.getElementById(stId).innerHTML="";return;}
-  const tb=document.getElementById(tbId),curB=new Set();
-  tb.querySelectorAll('td.bn').forEach(c=>curB.add(c.textContent.trim()));
-  if(!ed){prevB[tbId].forEach(q=>{if(!curB.has(q))turnedOn[tbId][q]=nowMs+300000;});curB.forEach(q=>delete turnedOn[tbId][q]);}
-  prevB[tbId].clear();curB.forEach(q=>prevB[tbId].add(q));
+  const tb=document.getElementById(tbId),curB=new Set();tb.querySelectorAll('td.bn').forEach(c=>curB.add(c.textContent.trim()));
+  if(!ed){prevB[tbId].forEach(q=>{if(!curB.has(q))turnedOn[tbId][q]=nowMs+300000;});curB.forEach(q=>delete turnedOn[tbId][q]);prevB[tbId].clear();curB.forEach(q=>prevB[tbId].add(q));}
   let html="";const curRow=getRow(tb,cur);
   if(curB.size>0&&curRow){
-    const hdr=[...tb.querySelectorAll('th:not(.tc)')].map(th=>th.textContent.trim()),curCells=curRow.querySelectorAll('td:not(.tc)');
-    let details=[],activeEnd={};
-    curB.forEach(q=>{
-      let ci=hdr.indexOf(q);if(ci<0)return;
-      let s=cur;while(s<48&&isOff(getRow(tb,s).querySelectorAll('td:not(.tc)')[ci]))s++;
-      activeEnd[q]=s;
-      let mins=remMin+Math.max(0,s-cur-1)*30;
-      details.push("Очередь "+q+" включится через "+(mins>=60?Math.floor(mins/60)+" ч "+(mins%60?mins%60+" мин":""):mins+" мин"));
-    });
-    let repl=[],joinMap={};
-    for(let s=cur+1;s<48;s++){
-      let fc=getRow(tb,s).querySelectorAll('td:not(.tc)'),pc=getRow(tb,s-1).querySelectorAll('td:not(.tc)');
-      fc.forEach((nc,ni)=>{
-        let nq=hdr[ni];
-        if(isOff(nc)&&!isOff(pc[ni])&&!isOff(curCells[ni])&&!curB.has(nq)){
-          let overlappedBy=[];
-          curB.forEach(aq=>{if(activeEnd[aq]>s)overlappedBy.push(aq);});
-          if(overlappedBy.length>0){
-            let key=overlappedBy.join(" и ");
-            if(!joinMap[key])joinMap[key]=[];
-            if(!joinMap[key].includes(nq))joinMap[key].push(nq);
-          }else if(!repl.includes(nq))repl.push(nq);
-        }
-      });
-      if(repl.length>0||Object.keys(joinMap).length>0)break;
-    }
-    let extraTxt="";
-    if(repl.length>0)extraTxt+=" На замену пойдет: "+repl.join(", ")+".";
-    Object.keys(joinMap).forEach(k=>{extraTxt+=" К очередям "+k+" подключатся "+joinMap[k].join(" и ")+".";});
-    html+="<div class='st-msg st-off'>🔴 "+details.join("; ")+"."+extraTxt+"</div>";
+    const hdr=[...tb.querySelectorAll('th:not(.tc)')].map(th=>th.textContent.trim()),curCells=curRow.querySelectorAll('td:not(.tc)');let details=[];
+    curB.forEach(q=>{let ci=hdr.indexOf(q);if(ci<0)return;let s=cur;while(s<48&&isOff(getRow(tb,s).querySelectorAll('td:not(.tc)')[ci]))s++;let mins=remMin+Math.max(0,s-cur-1)*30;details.push("Очередь "+q+" включится через "+(mins>=60?Math.floor(mins/60)+" ч "+(mins%60?mins%60+" мин":""):mins+" мин"));});
+    let repl=[];for(let s=cur+1;s<48;s++){let fC=getRow(tb,s).querySelectorAll('td:not(.tc)'),pC=getRow(tb,s-1).querySelectorAll('td:not(.tc)');fC.forEach((nc,ni)=>{let nq=hdr[ni];if(isOff(nc)&&!isOff(pC[ni])&&!isOff(curCells[ni])&&!curB.has(nq))repl.push(nq);});if(repl.length>0)break;}
+    html+="<div class='st-msg st-off'>🔴 "+details.join("; ")+(repl.length>0?". На замену пойдет: "+repl.join(", "):"")+"</div>";
   }
   let onList=[];for(let q in turnedOn[tbId]){if(turnedOn[tbId][q]>nowMs)onList.push(q);else delete turnedOn[tbId][q];}
   if(onList.length>0)html+="<div class='st-msg st-on'>🟢 Очередь "+onList.join(", ")+" включилась</div>";
   document.getElementById(stId).innerHTML=html;
-}
-function checkQFilter(mode,qStr,ti,q){
-  if(mode==='all'||mode==='both')return true;
-  if(mode==='gpo'||mode==='gpo_all')return ti===0;
-  if(mode==='geo'||mode==='geo_all')return ti===1;
-  const list=qStr?qStr.split(',').map(x=>x.trim().replace(',','.')).filter(Boolean):[];
-  if(mode==='gpo_q')return ti===0&&list.includes(q);
-  if(mode==='geo_q')return ti===1&&list.includes(q);
-  return false;
 }
 function upd(){
   const n=new Date(),nowMs=n.getTime();document.getElementById('clk').textContent="Время: "+n.toTimeString().slice(0,8);
@@ -553,20 +569,10 @@ function upd(){
     for(let s=0;s<48;s++){
       document.querySelectorAll('#'+tid+' .s'+s).forEach(r=>{
         r.classList.toggle('cur',curDay===0&&s===cur);
-        const cells=r.querySelectorAll('td:not(.tc)');
-        cells.forEach((c,ci)=>{
+        r.querySelectorAll('td:not(.tc)').forEach(c=>{
           let q=c.textContent.trim(),blink=false;
-          if(!ed){
-            if(useTimed)blink=allowed&&s===cur&&isOff(c)&&qMatch(q);
-            else blink=au?(curDay===0&&s===cur&&isOff(c)):c.classList.contains('mb');
-            if(!blink&&c.classList.contains('yellow')&&yelCfg.on===1&&curDay===0&&s===cur){
-              let pC=(s>0?getRow(document.getElementById(tid),s-1).querySelectorAll('td:not(.tc)')[ci]:null);
-              let nC=(s<47?getRow(document.getElementById(tid),s+1).querySelectorAll('td:not(.tc)')[ci]:null);
-              if(((pC&&pC.classList.contains('yellow'))||(nC&&nC.classList.contains('yellow')))&&checkQFilter(yelCfg.mode,yelCfg.q,ti,q))blink=true;
-            }
-          }
+          if(!ed){if(useTimed)blink=allowed&&s===cur&&isOff(c)&&qMatch(q);else blink=au?(curDay===0&&s===cur&&isOff(c)):c.classList.contains('mb');}
           c.classList.toggle('bn',blink);
-          c.style.animationDuration=(blink&&spdCfg.val!==1&&checkQFilter(spdCfg.mode,spdCfg.q,ti,q))?(1/spdCfg.val).toFixed(2)+'s':'';
         });
       });
     }
@@ -576,7 +582,6 @@ function upd(){
       let blink=false;
       if(!ed){if(useTimed)blink=inWin&&tbCfg.mask[mi]==='1'&&e.classList.contains('off');else blink=au?(curDay===0&&e.classList.contains('off')):e.classList.contains('mb');}
       e.classList.toggle('bn',blink);
-      e.style.animationDuration=(blink&&spdCfg.val!==1&&spdCfg.mode==='all')?(1/spdCfg.val).toFixed(2)+'s':'';
     });
   });
   updStatus('tb1','st1',cur,remMin,nowMs);updStatus('tb2','st2',cur,remMin,nowMs);
