@@ -591,12 +591,15 @@ function upd(){
         cells.forEach((c,ci)=>{
           let q=c.textContent.trim(),blink=false;
           if(!ed){
-            if(useTimed)blink=allowed&&s===cur&&isOff(c)&&qMatch(q);
-            else blink=au?(curDay===0&&s===cur&&isOff(c)):c.classList.contains('mb');
-            if(!blink&&c.classList.contains('yellow')&&yelCfg.on===1&&curDay===0&&s===cur){
+            const isRed=c.classList.contains('light-red')||c.classList.contains('red')||c.classList.contains('dark-red');
+            if(useTimed)blink=allowed&&s===cur&&isRed&&qMatch(q);
+            else blink=au?(curDay===0&&s===cur&&isRed):c.classList.contains('mb');
+            if(c.classList.contains('yellow')&&!ed&&curDay===0&&s===cur){
               let pC=(s>0?getRow(document.getElementById(tid),s-1).querySelectorAll('td:not(.tc)')[ci]:null);
               let nC=(s<47?getRow(document.getElementById(tid),s+1).querySelectorAll('td:not(.tc)')[ci]:null);
-              if(((pC&&pC.classList.contains('yellow'))||(nC&&nC.classList.contains('yellow')))&&checkQFilter(yelCfg.mode,yelCfg.q,ti,q))blink=true;
+              let multiYel=(pC&&pC.classList.contains('yellow'))||(nC&&nC.classList.contains('yellow'));
+              if(yelCfg.on===1&&multiYel&&checkQFilter(yelCfg.mode,yelCfg.q,ti,q))blink=true;
+              else blink=false;
             }
           }
           c.classList.toggle('bn',blink);
