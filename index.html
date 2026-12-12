@@ -121,6 +121,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
 <div class="day-tabs">
   <button class="dtab on" id="tab0" onclick="swDay(0)">📅 Сегодня</button>
   <button class="dtab" id="tab1" onclick="swDay(1)">📅 Завтра</button>
+<button class="dtab" id="tab_1" onclick="swDay(-1)">📅 Вчера</button>
 </div>
 <div class="evt-bar hid" id="evtBar"></div>
 <div class="leg">
@@ -174,6 +175,11 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
           <option value="104">🎯 Ровно 4 очереди (по очереди с ротацией)</option>
           <option value="105">🎯 Ровно 5 очередей (по очереди с ротацией)</option>
           <option value="106">🎯 Ровно 6 очередей (по очереди с ротацией)</option>
+          <option value="107">🎯 Ровно 7 очередей (по очереди с ротацией)</option>
+          <option value="108">🎯 Ровно 8 очередей (по очереди с ротацией)</option>
+          <option value="109">🎯 Ровно 9 очередей (по очереди с ротацией)</option>
+          <option value="110">🎯 Ровно 10 очередей (по очереди с ротацией)</option>
+          <option value="111">🎯 Ровно 11 очередей (по очереди с ротацией)</option>
           <option value="1">⚡ Добавить +1 очередь к текущему</option>
           <option value="2">⚡ Добавить +2 очереди к текущему</option>
           <option value="3">⚡ Добавить +3 очереди к текущему</option>
@@ -209,7 +215,38 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
         <button class="ap-undo hid" id="apUndo" onclick="undoAutoPaint()">↩️ Отменить</button>
       </div>
     </div>
-    <div class="adm-top" style="margin-top:4px"><span class="adm-lbl">🎉 Ивенты и атмосфера (для всех):</span></div>
+    <div class="adm-top" style="margin-top:4px"><span class="adm-lbl">🎉 Ивенты и атмосфера (для всех):</span></div> <div class="ap-box">
+  <span class="adm-lbl">⚡ Обход жёлтых квадратиков (&gt;1 жёлтой подряд):</span>
+  <div class="ap-row">
+    <label><input type="checkbox" id="yelOn" onchange="saveExtra()"> Вкл обход</label>
+    <select class="ap-sel" id="yelMode" onchange="saveExtra()">
+      <option value="both">Оба (ГПО + ГЕО)</option>
+      <option value="gpo">Только ГПО</option>
+      <option value="geo">Только ГЕО</option>
+      <option value="gpo_q">Выборочно ГПО (очереди)</option>
+      <option value="geo_q">Выборочно ГЕО (очереди)</option>
+    </select>
+  </div>
+  <div class="ap-row"><input class="srch-in" id="yelQ" type="text" placeholder="Очереди (напр. 1.1, 1.2)" oninput="saveExtra()"></div>
+</div>
+<div class="ap-box">
+  <span class="adm-lbl">✨ Скорость мигания квадратиков:</span>
+  <div class="ap-row">
+    <select class="ap-sel" id="spdVal" onchange="saveExtra()">
+      <option value="0.1">0.1x</option><option value="0.2">0.2x</option><option value="0.3">0.3x</option><option value="0.4">0.4x</option>
+      <option value="1" selected>1x (стандарт)</option>
+      <option value="2">2x</option><option value="3">3x</option><option value="4">4x</option><option value="5">5x</option><option value="6">6x</option>
+    </select>
+    <select class="ap-sel" id="spdMode" onchange="saveExtra()">
+      <option value="all">Все (ГПО и ГЕО)</option>
+      <option value="gpo_all">Все ГПО</option>
+      <option value="geo_all">Все ГЕО</option>
+      <option value="gpo_q">Только очереди ГПО</option>
+      <option value="geo_q">Только очереди ГЕО</option>
+    </select>
+  </div>
+  <div class="ap-row"><input class="srch-in" id="spdQ" type="text" placeholder="Очереди (напр. 1.1, 1.2)" oninput="saveExtra()"></div>
+</div>
     <select class="srch-in" id="evtSel" onchange="setEvt()">
       <option value="0">Обычный режим (без эффектов)</option>
       <option value="13">🪩 Концертный свет (Мигание экрана)</option>
@@ -323,11 +360,12 @@ function getQueueStats(tbId){
 function fmtSlots(sl){let m=sl*30;return Math.floor(m/60)+" ч "+(m%60?m%60+" мин":"");}
 function updDispTip(){
   const tip=document.getElementById('dispTip');if(!tip)return;
-  const st=getQueueStats('tb1');if(!st.length)return;
+  const st=[...getQueueStats('tb1').map(x=>({...x,fullQ:'ГПО '+x.q})),...getQueueStats('tb2').map(x=>({...x,fullQ:'ГЕО '+x.q}))];
+  if(!st.length)return;
   const sorted=[...st].sort((a,b)=>b.slots-a.slots);
-  const maxQ=sorted,minQ=sorted[sorted.length-1];
+  const maxQ=sorted[0],minQ=sorted[sorted.length-1];
   if(maxQ.slots===0){tip.innerHTML="🟢 Все очереди чистые (0 ч отключений). Выберите команду, время и нажмите <b>Выполнить команду</b>.";return;}
-  tip.innerHTML="🔴 <b>Больше всех без света:</b> "+maxQ.q+" ("+fmtSlots(maxQ.slots)+") — лучше снять ей.<br>🟢 <b>Меньше всех без света:</b> "+minQ.q+" ("+fmtSlots(minQ.slots)+") — можно добавить ей.";
+  tip.innerHTML="🔴 <b>Больше всех без света:</b> "+maxQ.fullQ+" ("+fmtSlots(maxQ.slots)+") — лучше снять ей.<br>🟡 <b>Меньше всех без света:</b> "+minQ.fullQ+" ("+fmtSlots(minQ.slots)+") — можно добавить ей.";
 }
 function paintIntervalCrossDay(tbId,ci,sStart,totalSlots,clr,tomCarry){
   const tb=document.getElementById(tbId);
@@ -344,7 +382,7 @@ function paintIntervalCrossDay(tbId,ci,sStart,totalSlots,clr,tomCarry){
 function smartPaintTable(tbId,sFrom,sTo,clr,cmd,dMin,dMax,tomCarry){
   const tb=document.getElementById(tbId),cols=tb.querySelector('tr').children.length-1;
   const pickDur=()=>dMin+Math.floor(Math.random()*(Math.max(0,dMax-dMin)+1));
-  if(cmd>=101&&cmd<=106){
+  if(cmd>=101&&cmd<=111){
     const targetQ=Math.min(cols,cmd-100);
     for(let s=sFrom;s<sTo;s++)tb.querySelector('tr.s'+s).querySelectorAll('td:not(.tc)').forEach(c=>{if(c.className!=='mb')c.className='green';});
     const qEnd=new Array(cols).fill(0),qUsed=new Array(cols).fill(0);
@@ -498,7 +536,7 @@ for(let i=1;i<=2;i++)g3+="<div class='ai' onclick='bClk(this)'>ГАО "+i+"</div
 document.getElementById('gvo').innerHTML=g1;document.getElementById('gko').innerHTML=g2;document.getElementById('gao').innerHTML=g3;
 document.getElementById('sgao').innerHTML="<div class='si' onclick='bClk(this)'>СГАО</div>";
 function resetGridVisuals(){document.querySelectorAll('td:not(.tc)').forEach(c=>c.className='green');document.querySelectorAll('.gi').forEach(b=>b.className='gi');document.querySelectorAll('.ki').forEach(b=>b.className='ki');document.querySelectorAll('.ai').forEach(b=>b.className='ai');document.querySelectorAll('.si').forEach(b=>b.className='si');qReasons={};document.getElementById('admR').value="0";prevB.tb1.clear();prevB.tb2.clear();turnedOn.tb1={};turnedOn.tb2={};chkRsn();updDispTip();}
-function swDay(d){if(curDay===d)return;curDay=d;document.getElementById('tab0').classList.toggle('on',d===0);document.getElementById('tab1').classList.toggle('on',d===1);resetGridVisuals();ldH();upd();}
+function swDay(d){if(curDay===d)return;curDay=d;['tab_1','tab0','tab1'].forEach((id,idx)=>document.getElementById(id).classList.toggle('on',d===(idx-1)));resetGridVisuals();ldH();upd();}
 function applyLock(){const scr=document.getElementById('lockScr');if(!ed&&siteMode!=="0"){scr.classList.remove('hid');document.getElementById('lockIco').textContent=siteMode==="1"?"⏸":"🛠";document.getElementById('lockTtl').textContent=siteMode==="1"?"Перерыв сайта":"Технические работы";document.getElementById('lockTxt').textContent=siteMode==="1"?"Сайт временно закрыт на перерыв. Пожалуйста, зайдите чуть позже.":"";}else scr.classList.add('hid');}
 function setSiteSt(){siteMode=document.getElementById('siteSt').value;svH();}
 function unlockOwner(){let p=prompt("Введите пароль владельца:");if(p==="12345"){ed=1;showOwnerBtns();wr.classList.add('edit');bE.textContent="✅ Готово";bE.classList.add('done');[bP,bB,bA,admRsn].forEach(x=>x.classList.remove('hid'));document.getElementById('siteSt').value=siteMode;syncAdmSel();syncTbUi();setT('paint');applyLock();updDispTip();upd();}else if(p!==null)alert("Неверный пароль!");}
@@ -516,47 +554,97 @@ function updA(){bA.textContent=au?"⏱ Авто: ВКЛ":"⏱ Авто: ВЫКЛ
 function cClk(c){if(!ed)return;if(tl==='paint'){let m=c.classList.contains('mb');c.className=c.classList.contains('green')?'yellow':c.classList.contains('yellow')?'light-red':c.classList.contains('light-red')?'red':c.classList.contains('red')?'dark-red':'green';if(m)c.classList.add('mb');}else c.classList.toggle('mb');svH();updDispTip();}
 function bClk(e){if(ed){if(tl==='paint')e.classList.toggle('off');else e.classList.toggle('mb');svH();}}
 function dayKey(){const d=new Date();d.setDate(d.getDate()+curDay);return 'd_'+d.getFullYear()+'_'+String(d.getMonth()+1).padStart(2,'0')+'_'+String(d.getDate()).padStart(2,'0');}
+let yelCfg={on:0,mode:'both',q:''},spdCfg={val:1,mode:'all',q:''};
+function saveExtra(){
+  yelCfg.on=document.getElementById('yelOn').checked?1:0;yelCfg.mode=document.getElementById('yelMode').value;yelCfg.q=document.getElementById('yelQ').value.replace(/[_|]/g,'').trim();
+  spdCfg.val=parseFloat(document.getElementById('spdVal').value)||1;spdCfg.mode=document.getElementById('spdMode').value;spdCfg.q=document.getElementById('spdQ').value.replace(/[_|]/g,'').trim();
+  svH();upd();
+}
+function syncExtraUi(){
+  if(!document.getElementById('yelOn'))return;
+  document.getElementById('yelOn').checked=!!yelCfg.on;document.getElementById('yelMode').value=yelCfg.mode||'both';document.getElementById('yelQ').value=yelCfg.q||'';
+  document.getElementById('spdVal').value=String(spdCfg.val||1);document.getElementById('spdMode').value=spdCfg.mode||'all';document.getElementById('spdQ').value=spdCfg.q||'';
+}
 function getCode(){
   let cs=[...document.querySelectorAll('td:not(.tc)')].map(c=>(c.classList.contains('yellow')?1:c.classList.contains('light-red')?2:c.classList.contains('red')?3:c.classList.contains('dark-red')?4:0)+(c.classList.contains('mb')?5:0)).join('');
   let bs=[...document.querySelectorAll('.gi,.ki,.ai,.si')].map(b=>(b.classList.contains('off')?1:0)+(b.classList.contains('mb')?2:0)).join('');
   let rs=ALL_Q.map(q=>qReasons[q]||'0').join('');
-  let tbStr=tbCfg.on+'-'+tbCfg.s+'-'+tbCfg.e+'-'+tbCfg.mask+'-'+tbCfg.q;
-  return (au?'1':'0')+'_'+cs+'_'+bs+'_'+rs+'_'+siteMode+'_'+evtMode+'_'+tbStr;
+  let tbStr=tbCfg.on+'+'+tbCfg.s+'+'+tbCfg.e+'+'+tbCfg.mask+'+'+tbCfg.q;
+  let exStr=yelCfg.on+'+'+yelCfg.mode+'+'+yelCfg.q+'+'+spdCfg.val+'+'+spdCfg.mode+'+'+spdCfg.q;
+  return (au?'1':'0')+'_'+cs+'_'+bs+'_'+rs+'_'+siteMode+'_'+evtMode+'_'+tbStr+'_'+exStr;
 }
 function applyCode(h){
   if(!h||!h.includes('_')){resetGridVisuals();upd();return;}
-  let [a,cs,bs,rs,sm,em,tbs]=h.split('_');au=(a==='1');updA();siteMode=(sm==='1'||sm==='2')?sm:"0";evtMode=em||"0";document.getElementById('siteSt').value=siteMode;
-  if(tbs&&tbs.includes('-')){let p=tbs.split('-');tbCfg={on:p[0]==='1'?1:0,s:parseInt(p[1]||'26',10),e:parseInt(p[2]||'32',10),mask:p[3]||'111111',q:p[4]||''};}
-  syncTbUi();
+  let [a,cs,bs,rs,sm,em,tbs,exs]=h.split('_');au=(a==='1');updA();siteMode=(sm==='1'||sm==='2')?sm:"0";evtMode=em||"0";document.getElementById('siteSt').value=siteMode;
+  if(tbs&&tbs.includes('+')){let p=tbs.split('+');tbCfg={on:p[0]==='1'?1:0,s:parseInt(p[1]||'26',10),e:parseInt(p[2]||'32',10),mask:p[3]||'111111',q:p[4]||''};}
+  if(exs&&exs.includes('+')){let x=exs.split('+');yelCfg={on:x[0]==='1'?1:0,mode:x[1]||'both',q:x[2]||''};spdCfg={val:parseFloat(x[3]||'1')||1,mode:x[4]||'all',q:x[5]||''};}
+  syncTbUi();syncExtraUi();
   let cls=['green','yellow','light-red','red','dark-red'];
   document.querySelectorAll('td:not(.tc)').forEach((c,i)=>{let v=parseInt(cs[i]||'0',10);c.className=cls[v%5]+(v>=5?' mb':'');});
   document.querySelectorAll('.gi,.ki,.ai,.si').forEach((b,i)=>{let v=parseInt(bs[i]||'0',10);b.classList.toggle('off',v%2===1);b.classList.toggle('mb',v>=2);});
-  qReasons={};if(rs){ALL_Q.forEach((q,i)=>{if(rs[i]&&rs[i]!=='0')qReasons[q]=rs[i];});}
+  qReasons={};if(rs)ALL_Q.forEach((q,i)=>{if(rs[i]&&rs[i]!=='0')qReasons[q]=rs[i];});
   try{localStorage.setItem('gpo_saved_'+dayKey(),h);}catch(e){}
   chkRsn();applyLock();applyEvt();updDispTip();upd();
 }
-function svH(){let code=getCode();try{localStorage.setItem('gpo_saved_'+dayKey(),code);}catch(e){}const st=document.getElementById('cldSt');if(st)st.textContent="⏳ Отправка...";const host='grafik-mk-'+'default-rtdb'+'.firebaseio.com';fetch('https://'+host+'/'+dayKey()+'.json',{method:'PUT',body:JSON.stringify(code)}).then(r=>{if(!r.ok)throw new Error('Код '+r.status);return r.json();}).then(()=>{if(st)st.textContent="✅ Записано в облако! У всех обновится само";updDispTip();}).catch(e=>{if(st)st.textContent="❌ Ошибка: "+e.message;});}
+function svH(){let code=getCode();try{localStorage.setItem('gpo_saved_'+dayKey(),code);}catch(e){}const st=document.getElementById('cldSt');if(st)st.textContent="☁️ Облако: отправка...";const host='grafik-mk-'+'default-rtdb'+'.firebaseio.com';fetch('https://'+host+'/'+dayKey()+'.json',{method:'PUT',body:JSON.stringify(code)}).then(r=>{if(!r.ok)throw new Error('Код '+r.status);return r.json();}).then(()=>{if(st)st.textContent="☁️ Облако: сохранено у всех!";updDispTip();}).catch(e=>{if(st)st.textContent="❌ Ошибка: "+e.message;});}
 function pullCloud(){if(ed)return;const host='grafik-mk-'+'default-rtdb'+'.firebaseio.com';fetch('https://'+host+'/'+dayKey()+'.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(typeof d==='string')applyCode(d);else{resetGridVisuals();try{localStorage.removeItem('gpo_saved_'+dayKey());}catch(e){}upd();}}).catch(()=>{});}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pullCloud();});
 function ldH(){resetGridVisuals();let loc="";try{loc=localStorage.getItem('gpo_saved_'+dayKey())||'';}catch(e){}if(loc)applyCode(loc);pullCloud();}
 function copyLink(){let l=location.origin+location.pathname;if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(l).then(shC).catch(()=>prompt("Ссылка:",l));else prompt("Ссылка:",l);}
 function shC(){let b=document.getElementById('famBtn');b.textContent="✅ Скопировано!";setTimeout(()=>{b.textContent="🔗 Ссылка для семьи";},2500);}
-function isOff(c){return c&&(c.classList.contains('red')||c.classList.contains('light-red')||c.classList.contains('yellow')||c.classList.contains('dark-red'));}
 function getRow(tb,s){return tb.querySelector('tr.s'+s);}
+function isOff(c){return c&&(c.classList.contains('red')||c.classList.contains('light-red')||c.classList.contains('yellow')||c.classList.contains('dark-red'));}
 function updStatus(tbId,stId,cur,remMin,nowMs){
   if(curDay!==0){document.getElementById(stId).innerHTML="";return;}
-  const tb=document.getElementById(tbId),curB=new Set();tb.querySelectorAll('td.bn').forEach(c=>curB.add(c.textContent.trim()));
-  if(!ed){prevB[tbId].forEach(q=>{if(!curB.has(q))turnedOn[tbId][q]=nowMs+300000;});curB.forEach(q=>delete turnedOn[tbId][q]);prevB[tbId].clear();curB.forEach(q=>prevB[tbId].add(q));}
+  const tb=document.getElementById(tbId),curB=new Set();
+  tb.querySelectorAll('td.bn').forEach(c=>curB.add(c.textContent.trim()));
+  if(!ed){prevB[tbId].forEach(q=>{if(!curB.has(q))turnedOn[tbId][q]=nowMs+300000;});curB.forEach(q=>delete turnedOn[tbId][q]);}
+  prevB[tbId].clear();curB.forEach(q=>prevB[tbId].add(q));
   let html="";const curRow=getRow(tb,cur);
   if(curB.size>0&&curRow){
-    const hdr=[...tb.querySelectorAll('th:not(.tc)')].map(th=>th.textContent.trim()),curCells=curRow.querySelectorAll('td:not(.tc)');let details=[];
-    curB.forEach(q=>{let ci=hdr.indexOf(q);if(ci<0)return;let s=cur;while(s<48&&isOff(getRow(tb,s).querySelectorAll('td:not(.tc)')[ci]))s++;let mins=remMin+Math.max(0,s-cur-1)*30;details.push("Очередь "+q+" включится через "+(mins>=60?Math.floor(mins/60)+" ч "+(mins%60?mins%60+" мин":""):mins+" мин"));});
-    let repl=[];for(let s=cur+1;s<48;s++){let fC=getRow(tb,s).querySelectorAll('td:not(.tc)'),pC=getRow(tb,s-1).querySelectorAll('td:not(.tc)');fC.forEach((nc,ni)=>{let nq=hdr[ni];if(isOff(nc)&&!isOff(pC[ni])&&!isOff(curCells[ni])&&!curB.has(nq))repl.push(nq);});if(repl.length>0)break;}
-    html+="<div class='st-msg st-off'>🔴 "+details.join("; ")+(repl.length>0?". На замену пойдет: "+repl.join(", "):"")+"</div>";
+    const hdr=[...tb.querySelectorAll('th:not(.tc)')].map(th=>th.textContent.trim()),curCells=curRow.querySelectorAll('td:not(.tc)');
+    let details=[],activeEnd={};
+    curB.forEach(q=>{
+      let ci=hdr.indexOf(q);if(ci<0)return;
+      let s=cur;while(s<48&&isOff(getRow(tb,s).querySelectorAll('td:not(.tc)')[ci]))s++;
+      activeEnd[q]=s;
+      let mins=remMin+Math.max(0,s-cur-1)*30;
+      details.push("Очередь "+q+" включится через "+(mins>=60?Math.floor(mins/60)+" ч "+(mins%60?mins%60+" мин":""):mins+" мин"));
+    });
+    let repl=[],joinMap={};
+    for(let s=cur+1;s<48;s++){
+      let fc=getRow(tb,s).querySelectorAll('td:not(.tc)'),pc=getRow(tb,s-1).querySelectorAll('td:not(.tc)');
+      fc.forEach((nc,ni)=>{
+        let nq=hdr[ni];
+        if(isOff(nc)&&!isOff(pc[ni])&&!isOff(curCells[ni])&&!curB.has(nq)){
+          let overlappedBy=[];
+          curB.forEach(aq=>{if(activeEnd[aq]>s)overlappedBy.push(aq);});
+          if(overlappedBy.length>0){
+            let key=overlappedBy.join(" и ");
+            if(!joinMap[key])joinMap[key]=[];
+            if(!joinMap[key].includes(nq))joinMap[key].push(nq);
+          }else if(!repl.includes(nq))repl.push(nq);
+        }
+      });
+      if(repl.length>0||Object.keys(joinMap).length>0)break;
+    }
+    let extraTxt="";
+    if(repl.length>0)extraTxt+=" На замену пойдет: "+repl.join(", ")+".";
+    Object.keys(joinMap).forEach(k=>{extraTxt+=" К очередям "+k+" подключатся "+joinMap[k].join(" и ")+".";});
+    html+="<div class='st-msg st-off'>🔴 "+details.join("; ")+"."+extraTxt+"</div>";
   }
   let onList=[];for(let q in turnedOn[tbId]){if(turnedOn[tbId][q]>nowMs)onList.push(q);else delete turnedOn[tbId][q];}
   if(onList.length>0)html+="<div class='st-msg st-on'>🟢 Очередь "+onList.join(", ")+" включилась</div>";
   document.getElementById(stId).innerHTML=html;
+}
+function checkQFilter(mode,qStr,ti,q){
+  if(mode==='all'||mode==='both')return true;
+  if(mode==='gpo'||mode==='gpo_all')return ti===0;
+  if(mode==='geo'||mode==='geo_all')return ti===1;
+  const list=qStr?qStr.split(',').map(x=>x.trim().replace(',','.')).filter(Boolean):[];
+  if(mode==='gpo_q')return ti===0&&list.includes(q);
+  if(mode==='geo_q')return ti===1&&list.includes(q);
+  return false;
 }
 function upd(){
   const n=new Date(),nowMs=n.getTime();document.getElementById('clk').textContent="Время: "+n.toTimeString().slice(0,8);
@@ -569,10 +657,24 @@ function upd(){
     for(let s=0;s<48;s++){
       document.querySelectorAll('#'+tid+' .s'+s).forEach(r=>{
         r.classList.toggle('cur',curDay===0&&s===cur);
-        r.querySelectorAll('td:not(.tc)').forEach(c=>{
+        const cells=r.querySelectorAll('td:not(.tc)');
+        cells.forEach((c,ci)=>{
           let q=c.textContent.trim(),blink=false;
-          if(!ed){if(useTimed)blink=allowed&&s===cur&&isOff(c)&&qMatch(q);else blink=au?(curDay===0&&s===cur&&isOff(c)):c.classList.contains('mb');}
+          if(!ed){
+            if(useTimed)blink=allowed&&s===cur&&isOff(c)&&qMatch(q);
+            else blink=au?(curDay===0&&s===cur&&isOff(c)):c.classList.contains('mb');
+            if(c.classList.contains('yellow')&&curDay===0&&s===cur){
+              let pC=(s>0?getRow(document.getElementById(tid),s-1).querySelectorAll('td:not(.tc)')[ci]:null);
+              let nC=(s<47?getRow(document.getElementById(tid),s+1).querySelectorAll('td:not(.tc)')[ci]:null);
+              let multiYel=(pC&&pC.classList.contains('yellow'))||(nC&&nC.classList.contains('yellow'));
+              if(multiYel){
+                if(yelCfg.on===1&&checkQFilter(yelCfg.mode,yelCfg.q,ti,q))blink=true;
+                else blink=false;
+              }
+            }
+          }
           c.classList.toggle('bn',blink);
+          c.style.animationDuration=(blink&&spdCfg.val!==1&&checkQFilter(spdCfg.mode,spdCfg.q,ti,q))?(1/spdCfg.val).toFixed(2)+'s':'';
         });
       });
     }
@@ -582,6 +684,7 @@ function upd(){
       let blink=false;
       if(!ed){if(useTimed)blink=inWin&&tbCfg.mask[mi]==='1'&&e.classList.contains('off');else blink=au?(curDay===0&&e.classList.contains('off')):e.classList.contains('mb');}
       e.classList.toggle('bn',blink);
+      e.style.animationDuration=(blink&&spdCfg.val!==1&&spdCfg.mode==='all')?(1/spdCfg.val).toFixed(2)+'s':'';
     });
   });
   updStatus('tb1','st1',cur,remMin,nowMs);updStatus('tb2','st2',cur,remMin,nowMs);
