@@ -234,8 +234,10 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
   <div class="ap-row">
     <select class="ap-sel" id="spdVal" onchange="saveExtra()">
       <option value="0.1">0.1x</option><option value="0.2">0.2x</option><option value="0.3">0.3x</option><option value="0.4">0.4x</option>
-      <option value="1" selected>1x (стандарт)</option>
-      <option value="2">2x</option><option value="3">3x</option><option value="4">4x</option><option value="5">5x</option><option value="6">6x</option>
+         <option value="1" selected>1x (стандарт)</option>
+   <option value="1.1">1.1x</option><option value="1.2">1.2x</option><option value="1.3">1.3x</option><option value="1.4">1.4x</option><option value="1.5">1.5x</option>
+   <option value="1.6">1.6x</option><option value="1.7">1.7x</option><option value="1.8">1.8x</option><option value="1.9">1.9x</option>
+   <option value="2">2x</option><option value="3">3x</option><option value="4">4x</option><option value="5">5x</option><option value="6">6x</option>
     </select>
     <select class="ap-sel" id="spdMode" onchange="saveExtra()">
       <option value="all">Все (ГПО и ГЕО)</option>
@@ -243,6 +245,10 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
       <option value="geo_all">Все ГЕО</option>
       <option value="gpo_q">Только очереди ГПО</option>
       <option value="geo_q">Только очереди ГЕО</option>
+      <option value="gvo_all">Только ГВО</option>
+      <option value="gko_all">Только ГКО</option>
+      <option value="gao_all">Только ГАО</option>
+      <option value="sgao_all">Только СГАО</option>
     </select>
   </div>
   <div class="ap-row"><input class="srch-in" id="spdQ" type="text" placeholder="Очереди (напр. 1.1, 1.2)" oninput="saveExtra()"></div>
@@ -315,6 +321,7 @@ let tbCfg={on:0,s:26,e:32,mask:"111111",q:""};
 const ALL_Q=["1.1","1.2","2.1","2.2","3.1","3.2","4.1","4.2","5.1","5.2","6.1","6.2"];
 let isOwner=(location.search.includes('admin=1')||localStorage.getItem('gpo_owner')==='1');
 function fmtD(o){const d=new Date();d.setDate(d.getDate()+o);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();}
+document.getElementById('tab_1').textContent="📅 Вчера ("+fmtD(-1)+")";
 document.getElementById('tab0').textContent="📅 Сегодня ("+fmtD(0)+")";
 document.getElementById('tab1').textContent="📅 Завтра ("+fmtD(1)+")";
 function showOwnerBtns(){isOwner=true;try{localStorage.setItem('gpo_owner','1');}catch(e){}['famBtn','bE','ownLockBtn'].forEach(i=>document.getElementById(i).classList.remove('hid'));}
@@ -679,12 +686,13 @@ function upd(){
       });
     }
   });
-  [['.gi',2],['.ki',3],['.ai',4],['.si',5]].forEach(([sel,mi])=>{
+    [['.gi',2,'gvo_all'],['.ki',3,'gko_all'],['.ai',4,'gao_all'],['.si',5,'sgao_all']].forEach(([sel,mi,smode])=>{
     document.querySelectorAll(sel).forEach(e=>{
       let blink=false;
       if(!ed){if(useTimed)blink=inWin&&tbCfg.mask[mi]==='1'&&e.classList.contains('off');else blink=au?(curDay===0&&e.classList.contains('off')):e.classList.contains('mb');}
       e.classList.toggle('bn',blink);
-      e.style.animationDuration=(blink&&spdCfg.val!==1&&spdCfg.mode==='all')?(1/spdCfg.val).toFixed(2)+'s':'';
+      let spdMatch=(spdCfg.mode==='all'||spdCfg.mode===smode);
+      e.style.animationDuration=(blink&&spdCfg.val!==1&&spdMatch)?(1/spdCfg.val).toFixed(2)+'s':'';
     });
   });
   updStatus('tb1','st1',cur,remMin,nowMs);updStatus('tb2','st2',cur,remMin,nowMs);
