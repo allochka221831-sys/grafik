@@ -109,6 +109,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
     <span class="bdg" id="gpoBadge" onclick="tapSecret()">ГПО</span>
     <button class="fb hid" id="famBtn" onclick="copyLink()">🔗 Ссылка для семьи</button>
     <button class="tb" id="thmBtn" onclick="togThm()">🌙 Тема</button>
+    <button class="btn" id="homeBtn" style="background:#27ae60" onclick="togHome()">🏠 График для дома</button>
   </div>
   <div class="clk" id="clk">Время: 00:00:00</div>
   <div class="ct">
@@ -319,6 +320,30 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
 let ed=0,tl='paint',au=1,siteMode="0",evtMode="0",taps=0,tapT=null,curDay=0,fxTimer=null,apBackup="";
 let tbCfg={on:0,s:26,e:32,mask:"111111",q:""};
 const ALL_Q=["1.1","1.2","2.1","2.2","3.1","3.2","4.1","4.2","5.1","5.2","6.1","6.2"];
+let isHome=false;
+const HOME_Q=["1.1","1.2","2.1","2.2","3.1","3.2","4.1"];
+function getCurQ(){return isHome?HOME_Q:ALL_Q;}
+function buildTablesAndBlocks(){
+  const qs=getCurQ();
+  mkT('tb1',qs);mkT('tb2',ALL_Q);
+  let g1="";for(let i=1;i<=(isHome?8:24);i++)g1+="<div class='gi' onclick='bclk(this)'>ГВО "+i+"</div>";
+  document.getElementById('gvo').innerHTML=g1;
+  document.getElementById('admQ').innerHTML=qs.map(q=>"<option value='"+q+"'>Очередь "+q+"</option>").join("")+"<option value='ALL'>Все очереди сразу</option>";
+  const geoWrap=document.getElementById('tb2').closest('.tw');
+  const geoTitle=document.getElementById('st2').previousElementSibling;
+  if(geoWrap)geoWrap.classList.toggle('hid',isHome);
+  if(geoTitle)geoTitle.classList.toggle('hid',isHome);
+  document.getElementById('st2').classList.toggle('hid',isHome);
+  if(document.getElementById('apGeoOn'))document.getElementById('apGeoOn').parentElement.classList.toggle('hid',isHome);
+  if(document.getElementById('tbGeo'))document.getElementById('tbGeo').parentElement.classList.toggle('hid',isHome);
+}
+function togHome(){
+  isHome=!isHome;
+  const btn=document.getElementById('homeBtn');
+  btn.textContent=isHome?"🌐 Общий график":"🏠 График для дома";
+  btn.style.background=isHome?"#2980b9":"#27ae60";
+  buildTablesAndBlocks();resetGridVisuals();ldH();upd();
+}
 let isOwner=(location.search.includes('admin=1')||localStorage.getItem('gpo_owner')==='1');
 function fmtD(o){const d=new Date();d.setDate(d.getDate()+o);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();}
 document.getElementById('tab_1').textContent="📅 Вчера ("+fmtD(-1)+")";
@@ -367,7 +392,7 @@ function getQueueStats(tbId){
 function fmtSlots(sl){let m=sl*30;return Math.floor(m/60)+" ч "+(m%60?m%60+" мин":"");}
 function updDispTip(){
   const tip=document.getElementById('dispTip');if(!tip)return;
-  const st=[...getQueueStats('tb1').map(x=>({...x,fullQ:'ГПО '+x.q})),...getQueueStats('tb2').map(x=>({...x,fullQ:'ГЕО '+x.q}))];
+  const st=[...getQueueStats('tb1').map(x=>({...x,fullQ:'ГПО '+x.q})),...(isHome?[]:getQueueStats('tb2').map(x=>({...x,fullQ:'ГЕО '+x.q})))];
   if(!st.length)return;
   const sorted=[...st].sort((a,b)=>b.slots-a.slots);
   const maxQ=sorted[0],minQ=sorted[sorted.length-1];
@@ -541,6 +566,7 @@ for(let i=1;i<=24;i++)g1+="<div class='gi' onclick='bClk(this)'>ГВО "+i+"</di
 for(let i=1;i<=3;i++)g2+="<div class='ki' onclick='bClk(this)'>ГКО "+i+"</div>";
 for(let i=1;i<=2;i++)g3+="<div class='ai' onclick='bClk(this)'>ГАО "+i+"</div>";
 document.getElementById('gvo').innerHTML=g1;document.getElementById('gko').innerHTML=g2;document.getElementById('gao').innerHTML=g3;
+buildTablesAndBlocks();
 document.getElementById('sgao').innerHTML="<div class='si' onclick='bClk(this)'>СГАО</div>";
 function resetGridVisuals(){document.querySelectorAll('td:not(.tc)').forEach(c=>c.className='green');document.querySelectorAll('.gi').forEach(b=>b.className='gi');document.querySelectorAll('.ki').forEach(b=>b.className='ki');document.querySelectorAll('.ai').forEach(b=>b.className='ai');document.querySelectorAll('.si').forEach(b=>b.className='si');qReasons={};document.getElementById('admR').value="0";prevB.tb1.clear();prevB.tb2.clear();turnedOn.tb1={};turnedOn.tb2={};chkRsn();updDispTip();}
 function swDay(d){if(curDay===d)return;curDay=d;['tab_1','tab0','tab1'].forEach((id,idx)=>document.getElementById(id).classList.toggle('on',d===(idx-1)));resetGridVisuals();ldH();upd();}
@@ -560,7 +586,7 @@ function togA(){au=!au;updA();if(au)setT('paint');svH();}
 function updA(){bA.textContent=au?"⏱ Авто: ВКЛ":"⏱ Авто: ВЫКЛ";bA.classList.toggle('auto',au);}
 function cClk(c){if(!ed)return;if(tl==='paint'){let m=c.classList.contains('mb');c.className=c.classList.contains('green')?'yellow':c.classList.contains('yellow')?'light-red':c.classList.contains('light-red')?'red':c.classList.contains('red')?'dark-red':'green';if(m)c.classList.add('mb');}else c.classList.toggle('mb');svH();updDispTip();}
 function bClk(e){if(ed){if(tl==='paint')e.classList.toggle('off');else e.classList.toggle('mb');svH();}}
-function dayKey(){const d=new Date();d.setDate(d.getDate()+curDay);return 'd_'+d.getFullYear()+'_'+String(d.getMonth()+1).padStart(2,'0')+'_'+String(d.getDate()).padStart(2,'0');}
+function dayKey(){const d=new Date();d.setDate(d.getDate()+curDay);return (isHome?'home_':'')+'d_'+d.getFullYear()+'_'+String(d.getMonth()+1).padStart(2,'0')+'_'+String(d.getDate()).padStart(2,'0');}
 let yelCfg={on:0,mode:'both',q:''},spdCfg={val:1,mode:'all',q:''};
 function saveExtra(){
   yelCfg.on=document.getElementById('yelOn').checked?1:0;yelCfg.mode=document.getElementById('yelMode').value;yelCfg.q=document.getElementById('yelQ').value.replace(/[_|]/g,'').trim();
