@@ -329,9 +329,10 @@ function buildTablesAndBlocks(){
   let g1="";for(let i=1;i<=(isHome?8:24);i++)g1+="<div class='gi' onclick='bclk(this)'>ГВО "+i+"</div>";
   document.getElementById('gvo').innerHTML=g1;
   document.getElementById('admQ').innerHTML=qs.map(q=>"<option value='"+q+"'>Очередь "+q+"</option>").join("")+"<option value='ALL'>Все очереди сразу</option>";
-  const geoWrap=document.getElementById('tb2').closest('.tw');
-  const geoTitle=document.getElementById('st2').previousElementSibling;
-  if(geoWrap)geoWrap.classList.toggle('hid',isHome);
+  const geoWrap=document.getElementById('tb2').parentElement;
+const geoTitle=document.getElementById('st2').previousElementSibling;
+document.getElementById('tb2').classList.toggle('hid',isHome);
+if(geoWrap)geoWrap.classList.toggle('hid',isHome);
   if(geoTitle)geoTitle.classList.toggle('hid',isHome);
   document.getElementById('st2').classList.toggle('hid',isHome);
   if(document.getElementById('apGeoOn'))document.getElementById('apGeoOn').parentElement.classList.toggle('hid',isHome);
