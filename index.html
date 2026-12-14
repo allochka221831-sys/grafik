@@ -326,7 +326,7 @@ function getCurQ(){return isHome?HOME_Q:ALL_Q;}
 function buildTablesAndBlocks(){
   const qs=getCurQ();
   mkT('tb1',qs);mkT('tb2',ALL_Q);
-  let g1="";for(let i=1;i<=(isHome?8:24);i++)g1+="<div class='gi' onclick='bclk(this)'>ГВО "+i+"</div>";
+  let g1="";for(let i=1;i<=(isHome?9:24);i++)g1+="<div class='gi' onclick='bclk(this)'>ГВО "+i+"</div>";
   document.getElementById('gvo').innerHTML=g1;
   document.getElementById('admQ').innerHTML=qs.map(q=>"<option value='"+q+"'>Очередь "+q+"</option>").join("")+"<option value='ALL'>Все очереди сразу</option>";
   const geoWrap=document.getElementById('tb2').parentElement;
