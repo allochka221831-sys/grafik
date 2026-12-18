@@ -63,8 +63,8 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
   .gko,.gao,.sgao{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
   .gi,.ki,.ai,.si{background:#82e0aa;color:#143625;font-size:9px;font-weight:bold;text-align:center;padding:6px 6px;border-radius:4px;user-select:none;border:1px solid rgba(0,0,0,.15)}
   .ki,.ai{min-width:58px}.si{min-width:90px;font-size:10px}.off{background:#e74c3c;color:#fff}
-  .t2{margin-top:14px;padding-top:12px;border-top:1px solid var(--dv)}
-  .green{background:#2ecc71}.ghost{background:#f8f9fa;color:#222}.yellow{background:#f1c40f}.light-red{background:#f1948a}.red{background:#e74c3c}.dark-red{background:#6e1414;color:#fff!important}
+  .t2{margin-top:14px;padding-top:12px;border-top:1px solid var(--dv)}.dark-green{background:#1e8449;color:#fff}.green{background:#2ecc71}
+.green{background:#2ecc71}.ghost{background:#f8f9fa;color:#222}.yellow{background:#f1c40f}.light-red{background:#f1948a}.red{background:#e74c3c}.dark-red{background:#6e1414;color:#fff!important}
   .edit td:not(.tc),.edit .gi,.edit .ki,.edit .ai,.edit .si{cursor:pointer}.edit .mb{outline:2px dashed #111;outline-offset:-2px}
   .lock-scr{position:fixed;inset:0;background:#12151c;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;z-index:9999}
   .lock-card{background:#1c212b;border:1px solid #323a48;border-radius:12px;padding:24px 20px;max-width:380px;width:100%;box-shadow:0 8px 24px rgba(0,0,0,.4)}
@@ -120,13 +120,16 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
   </div>
 </div>
 <div class="day-tabs">
-  <button class="dtab on" id="tab0" onclick="swDay(0)">📅 Сегодня</button>
-  <button class="dtab" id="tab1" onclick="swDay(1)">📅 Завтра</button>
+  <button class="dtab" id="tab_2" onclick="swDay(-2)">📅 Позавчера</button>
 <button class="dtab" id="tab_1" onclick="swDay(-1)">📅 Вчера</button>
+<button class="dtab on" id="tab0" onclick="swDay(0)">📅 Сегодня</button>
+<button class="dtab" id="tab1" onclick="swDay(1)">📅 Завтра</button>
+<button class="dtab" id="tab2" onclick="swDay(2)">📅 Послезавтра</button>
 </div>
 <div class="evt-bar hid" id="evtBar"></div>
 <div class="leg">
   <div class="li"><div class="box green"></div> Без отключения</div>
+<div class="li"><div class="lb dark-green"></div>100% без отключения</div>
 <div class="li"><div class="lb ghost"></div>Призрак (Отключения по этому цвету нет, НО если надо будет снять нагрузку, то эти квадратики поменяются на светло-красный)</div>
   <div class="li"><div class="box yellow"></div> Возможное включение/отключение</div>
   <div class="li"><div class="box light-red"></div> Запланированное отключение</div>
@@ -356,9 +359,11 @@ function togHome(){
 }
 let isOwner=(location.search.includes('admin=1')||localStorage.getItem('gpo_owner')==='1');
 function fmtD(o){const d=new Date();d.setDate(d.getDate()+o);return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();}
+document.getElementById('tab_2').textContent="📅 Позавчера ("+fmtD(-2)+")";
 document.getElementById('tab_1').textContent="📅 Вчера ("+fmtD(-1)+")";
 document.getElementById('tab0').textContent="📅 Сегодня ("+fmtD(0)+")";
 document.getElementById('tab1').textContent="📅 Завтра ("+fmtD(1)+")";
+document.getElementById('tab2').textContent="📅 Послезавтра ("+fmtD(2)+")";
 function showOwnerBtns(){isOwner=true;try{localStorage.setItem('gpo_owner','1');}catch(e){}['famBtn','bE','ownLockBtn'].forEach(i=>document.getElementById(i).classList.remove('hid'));}
 if(isOwner)showOwnerBtns();
 function tapSecret(){taps++;clearTimeout(tapT);tapT=setTimeout(()=>{taps=0;},1500);if(taps>=5){taps=0;showOwnerBtns();}}
@@ -580,7 +585,7 @@ document.getElementById('gvo').innerHTML=g1;document.getElementById('gko').inner
 buildTablesAndBlocks();
 document.getElementById('sgao').innerHTML="<div class='si' onclick='bClk(this)'>СГАО</div>";
 function resetGridVisuals(){document.querySelectorAll('td:not(.tc)').forEach(c=>c.className='green');document.querySelectorAll('.gi').forEach(b=>b.className='gi');document.querySelectorAll('.ki').forEach(b=>b.className='ki');document.querySelectorAll('.ai').forEach(b=>b.className='ai');document.querySelectorAll('.si').forEach(b=>b.className='si');qReasons={};document.getElementById('admR').value="0";prevB.tb1.clear();prevB.tb2.clear();turnedOn.tb1={};turnedOn.tb2={};chkRsn();updDispTip();}
-function swDay(d){if(curDay===d)return;curDay=d;['tab_1','tab0','tab1'].forEach((id,idx)=>document.getElementById(id).classList.toggle('on',d===(idx-1)));resetGridVisuals();ldH();upd();}
+function swDay(d){if(curDay===d)return;curDay=d;['tab_2','tab_1','tab0','tab1','tab2'].forEach((id,idx)=>document.getElementById(id).classList.toggle('on',d===(idx-2)));resetGridVisuals();ldH();upd();}
 function applyLock(){const scr=document.getElementById('lockScr');if(!ed&&siteMode!=="0"){scr.classList.remove('hid');document.getElementById('lockIco').textContent=siteMode==="1"?"⏸":"🛠";document.getElementById('lockTtl').textContent=siteMode==="1"?"Перерыв сайта":"Технические работы";document.getElementById('lockTxt').textContent=siteMode==="1"?"Сайт временно закрыт на перерыв. Пожалуйста, зайдите чуть позже.":"";}else scr.classList.add('hid');}
 function setSiteSt(){siteMode=document.getElementById('siteSt').value;svH();}
 function unlockOwner(){let p=prompt("Введите пароль владельца:");if(p==="12345"){ed=1;showOwnerBtns();wr.classList.add('edit');bE.textContent="✅ Готово";bE.classList.add('done');[bP,bB,bA,admRsn].forEach(x=>x.classList.remove('hid'));document.getElementById('siteSt').value=siteMode;syncAdmSel();syncTbUi();setT('paint');applyLock();updDispTip();upd();}else if(p!==null)alert("Неверный пароль!");}
@@ -598,7 +603,8 @@ function resetAllRes(){qReserves={};document.getElementById('resTarget').value="
 function setT(t){tl=t;bP.classList.toggle('act',t==='paint');bB.classList.toggle('act',t==='blink');if(t==='blink'){au=0;updA();svH();}}
 function togA(){au=!au;updA();if(au)setT('paint');svH();}
 function updA(){bA.textContent=au?"⏱ Авто: ВКЛ":"⏱ Авто: ВЫКЛ";bA.classList.toggle('auto',au);}
-function cclk(c){if(!ed)return;if(tl==='paint'){let m=c.classList.contains('mb');c.className=c.classList.contains('green')?'ghost':c.classList.contains('ghost')?'yellow':c.classList.contains('yellow')?'light-red':c.classList.contains('light-red')?'red':c.classList.contains('red')?'dark-red':'green';if(m)c.classList.add('mb');}else c.classList.toggle('mb');svH();updDispTip();}
+function cclk(c){if(!ed)return;if(tl==='paint'){let m=c.classList.contains('mb');c.className=c.classList.contains('green')?'dark-green':c.classList.contains('dark-green')?'ghost':c.classList.contains('ghost')?'yellow':c.classList.contains('yellow')?'light-red':c.classList.contains('light-red')?'red':c.classList.contains('red')?'dark-red':'green';if(m)c.classList.add('mb');}else c.classList.toggle('mb');svH();updDispTip();}
+('ghost')?'yellow':c.classList.contains('yellow')?'light-red':c.classList.contains('light-red')?'red':c.classList.contains('red')?'dark-red':'green';if(m)c.classList.add('mb');}else c.classList.toggle('mb');svH();updDispTip();}
 function bclk(c){if(!ed)return;if(tl==='paint')c.classList.toggle('off');else c.classList.toggle('mb');svH();}
 function dayKey(){const d=new Date();d.setDate(d.getDate()+curDay);return (isHome?'home_':'')+'d_'+d.getFullYear()+'_'+String(d.getMonth()+1).padStart(2,'0')+'_'+String(d.getDate()).padStart(2,'0');}
 let yelCfg={on:0,mode:'both',q:''},spdCfg={val:1,mode:'all',q:''};
@@ -612,8 +618,7 @@ function syncExtraUi(){
   document.getElementById('yelOn').checked=!!yelCfg.on;document.getElementById('yelMode').value=yelCfg.mode||'both';document.getElementById('yelQ').value=yelCfg.q||'';
   document.getElementById('spdVal').value=String(spdCfg.val||1);document.getElementById('spdMode').value=spdCfg.mode||'all';document.getElementById('spdQ').value=spdCfg.q||'';
 }
-function getCode(){
-  let cs=[...document.querySelectorAll('td:not(.tc)')].map(c=>(c.classList.contains('yellow')?1:c.classList.contains('light-red')?2:c.classList.contains('red')?3:c.classList.contains('dark-red')?4:c.classList.contains('ghost')?5:0)+(c.classList.contains('mb')?6:0)).join('');
+let cs=[...document.querySelectorAll('td:not(.tc)')].map(c=>((c.classList.contains('yellow')?1:c.classList.contains('light-red')?2:c.classList.contains('red')?3:c.classList.contains('dark-red')?4:c.classList.contains('ghost')?5:c.classList.contains('dark-green')?6:0)+(c.classList.contains('mb')?7:0)).toString(16)).join('');
   let bs=[...document.querySelectorAll('.gi,.ki,.ai,.si')].map(b=>(b.classList.contains('off')?1:0)+(b.classList.contains('mb')?2:0)).join('');
   let rs=ALL_Q.map(q=>qReasons[q]||'0').join('');
   let tbStr=tbCfg.on+'+'+tbCfg.s+'+'+tbCfg.e+'+'+tbCfg.mask+'+'+tbCfg.q;
@@ -628,8 +633,8 @@ function applyCode(h){
   if(tbs&&tbs.includes('+')){let p=tbs.split('+');tbCfg={on:p[0]==='1'?1:0,s:parseInt(p[1]||'26',10),e:parseInt(p[2]||'32',10),mask:p[3]||'111111',q:p[4]||''};}
   if(exs&&exs.includes('+')){let x=exs.split('+');yelCfg={on:x[0]==='1'?1:0,mode:x[1]||'both',q:x[2]||''};spdCfg={val:parseFloat(x[3]||'1')||1,mode:x[4]||'all',q:x[5]||''};}
   syncTbUi();syncExtraUi();
-  let cls=['green','yellow','light-red','red','dark-red','ghost'];
-  document.querySelectorAll('td:not(.tc)').forEach((c,i)=>{let v=parseInt(cs[i]||'0',10);c.className=cls[v%6]+(v>=6?' mb':'');});
+  let cls=['green','yellow','light-red','red','dark-red','ghost','dark-green'];
+document.querySelectorAll('td:not(.tc)').forEach((c,i)=>{let v=parseInt(cs[i]||'0',16)||0;c.className=cls[v%7]+(v>=7?' mb':'');});
   document.querySelectorAll('.gi,.ki,.ai,.si').forEach((b,i)=>{let v=parseInt(bs[i]||'0',10);b.classList.toggle('off',v%2===1);b.classList.toggle('mb',v>=2);});
   qReasons={};if(rs)ALL_Q.forEach((q,i)=>{if(rs[i]&&rs[i]!=='0')qReasons[q]=rs[i];});
   try{localStorage.setItem('gpo_saved_'+dayKey(),h);}catch(e){}
