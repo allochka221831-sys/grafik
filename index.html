@@ -64,7 +64,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
   .gi,.ki,.ai,.si{background:#82e0aa;color:#143625;font-size:9px;font-weight:bold;text-align:center;padding:6px 6px;border-radius:4px;user-select:none;border:1px solid rgba(0,0,0,.15)}
   .ki,.ai{min-width:58px}.si{min-width:90px;font-size:10px}.off{background:#e74c3c;color:#fff}
   .t2{margin-top:14px;padding-top:12px;border-top:1px solid var(--dv)}
-  .green{background:#2ecc71}.yellow{background:#f1c40f}.light-red{background:#f1948a}.red{background:#e74c3c}.dark-red{background:#6e1414;color:#fff!important}
+  .green{background:#2ecc71}.ghost{background:#f8f9fa;color:#222}.yellow{background:#f1c40f}.light-red{background:#f1948a}.red{background:#e74c3c}.dark-red{background:#6e1414;color:#fff!important}
   .edit td:not(.tc),.edit .gi,.edit .ki,.edit .ai,.edit .si{cursor:pointer}.edit .mb{outline:2px dashed #111;outline-offset:-2px}
   .lock-scr{position:fixed;inset:0;background:#12151c;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;z-index:9999}
   .lock-card{background:#1c212b;border:1px solid #323a48;border-radius:12px;padding:24px 20px;max-width:380px;width:100%;box-shadow:0 8px 24px rgba(0,0,0,.4)}
@@ -127,6 +127,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
 <div class="evt-bar hid" id="evtBar"></div>
 <div class="leg">
   <div class="li"><div class="box green"></div> Без отключения</div>
+<div class="li"><div class="lb ghost"></div>Призрак (Отключения по этому цвету нет, НО если надо будет снять нагрузку, то эти квадратики поменяются на светло-красный)</div>
   <div class="li"><div class="box yellow"></div> Возможное включение/отключение</div>
   <div class="li"><div class="box light-red"></div> Запланированное отключение</div>
   <div class="li"><div class="box red"></div> Добавленное отключение</div>
@@ -585,7 +586,7 @@ function chkRsn(){let q=document.getElementById('qIn').value.trim().replace(',',
 function setT(t){tl=t;bP.classList.toggle('act',t==='paint');bB.classList.toggle('act',t==='blink');if(t==='blink'){au=0;updA();svH();}}
 function togA(){au=!au;updA();if(au)setT('paint');svH();}
 function updA(){bA.textContent=au?"⏱ Авто: ВКЛ":"⏱ Авто: ВЫКЛ";bA.classList.toggle('auto',au);}
-function cClk(c){if(!ed)return;if(tl==='paint'){let m=c.classList.contains('mb');c.className=c.classList.contains('green')?'yellow':c.classList.contains('yellow')?'light-red':c.classList.contains('light-red')?'red':c.classList.contains('red')?'dark-red':'green';if(m)c.classList.add('mb');}else c.classList.toggle('mb');svH();updDispTip();}
+function cclk(c){if(!ed)return;if(tl==='paint'){let m=c.classList.contains('mb');c.className=c.classList.contains('green')?'ghost':c.classList.contains('ghost')?'yellow':c.classList.contains('yellow')?'light-red':c.classList.contains('light-red')?'red':c.classList.contains('red')?'dark-red':'green';if(m)c.classList.add('mb');}else c.classList.toggle('mb');svH();updDispTip();}
 function bClk(e){if(ed){if(tl==='paint')e.classList.toggle('off');else e.classList.toggle('mb');svH();}}
 function dayKey(){const d=new Date();d.setDate(d.getDate()+curDay);return (isHome?'home_':'')+'d_'+d.getFullYear()+'_'+String(d.getMonth()+1).padStart(2,'0')+'_'+String(d.getDate()).padStart(2,'0');}
 let yelCfg={on:0,mode:'both',q:''},spdCfg={val:1,mode:'all',q:''};
@@ -599,8 +600,7 @@ function syncExtraUi(){
   document.getElementById('yelOn').checked=!!yelCfg.on;document.getElementById('yelMode').value=yelCfg.mode||'both';document.getElementById('yelQ').value=yelCfg.q||'';
   document.getElementById('spdVal').value=String(spdCfg.val||1);document.getElementById('spdMode').value=spdCfg.mode||'all';document.getElementById('spdQ').value=spdCfg.q||'';
 }
-function getCode(){
-  let cs=[...document.querySelectorAll('td:not(.tc)')].map(c=>(c.classList.contains('yellow')?1:c.classList.contains('light-red')?2:c.classList.contains('red')?3:c.classList.contains('dark-red')?4:0)+(c.classList.contains('mb')?5:0)).join('');
+let cs=[...document.querySelectorAll('td:not(.tc)')].map(c=>(c.classList.contains('yellow')?1:c.classList.contains('light-red')?2:c.classList.contains('red')?3:c.classList.contains('dark-red')?4:c.classList.contains('ghost')?5:0)+(c.classList.contains('mb')?6:0)).join('');
   let bs=[...document.querySelectorAll('.gi,.ki,.ai,.si')].map(b=>(b.classList.contains('off')?1:0)+(b.classList.contains('mb')?2:0)).join('');
   let rs=ALL_Q.map(q=>qReasons[q]||'0').join('');
   let tbStr=tbCfg.on+'+'+tbCfg.s+'+'+tbCfg.e+'+'+tbCfg.mask+'+'+tbCfg.q;
@@ -613,8 +613,8 @@ function applyCode(h){
   if(tbs&&tbs.includes('+')){let p=tbs.split('+');tbCfg={on:p[0]==='1'?1:0,s:parseInt(p[1]||'26',10),e:parseInt(p[2]||'32',10),mask:p[3]||'111111',q:p[4]||''};}
   if(exs&&exs.includes('+')){let x=exs.split('+');yelCfg={on:x[0]==='1'?1:0,mode:x[1]||'both',q:x[2]||''};spdCfg={val:parseFloat(x[3]||'1')||1,mode:x[4]||'all',q:x[5]||''};}
   syncTbUi();syncExtraUi();
-  let cls=['green','yellow','light-red','red','dark-red'];
-  document.querySelectorAll('td:not(.tc)').forEach((c,i)=>{let v=parseInt(cs[i]||'0',10);c.className=cls[v%5]+(v>=5?' mb':'');});
+  let cls=['green','yellow','light-red','red','dark-red','ghost'];
+document.querySelectorAll('td:not(.tc)').forEach((c,i)=>{let v=parseInt(cs[i]||'0',10);c.className=cls[v%6]+(v>=6?' mb':'');});
   document.querySelectorAll('.gi,.ki,.ai,.si').forEach((b,i)=>{let v=parseInt(bs[i]||'0',10);b.classList.toggle('off',v%2===1);b.classList.toggle('mb',v>=2);});
   qReasons={};if(rs)ALL_Q.forEach((q,i)=>{if(rs[i]&&rs[i]!=='0')qReasons[q]=rs[i];});
   try{localStorage.setItem('gpo_saved_'+dayKey(),h);}catch(e){}
