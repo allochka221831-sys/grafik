@@ -568,7 +568,7 @@ function togThm(){let d=document.body.classList.toggle('dark');document.getEleme
 if(localStorage.getItem('gt')==='1'){document.body.classList.add('dark');document.getElementById('thmBtn').textContent="☀️ Светлая";}
 function mkT(id,qs){
   let h="<tr><th class='tc'>Время</th>"+qs.map(q=>"<th>"+q+"</th>").join("")+"</tr>",b="";
-  for(let s=0;s<48;s++){let sh=String(Math.floor(s/2)).padStart(2,"0"),sm=s%2?"30":"00",eh=String(Math.floor((s+1)/2)).padStart(2,"0"),em=(s+1)%2?"30":"00";b+="<tr class='s"+s+"'><td class='tc'>"+sh+"."+sm+"-"+eh+"."+em+"</td>"+qs.map(q=>"<td class='green' onclick='cClk(this)'>"+q+"</td>").join("")+"</tr>";}
+  for(let s=0;s<48;s++){let sh=String(Math.floor(s/2)).padStart(2,"0"),sm=s%2?"30":"00",eh=String(Math.floor((s+1)/2)).padStart(2,"0"),em=(s+1)%2?"30":"00";b+="<tr class='s"+s+"'><td class='tc'>"+sh+":"+sm+"-"+eh+":"+em+"</td>"+qs.map(q=>"<td class='green' onclick='cclk(this)'>"+q+"</td>").join("")+"</tr>";}
   document.getElementById(id).innerHTML=h+b;
 }
 mkT('tb1',ALL_Q);mkT('tb2',ALL_Q);
