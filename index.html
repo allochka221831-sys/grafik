@@ -140,6 +140,7 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
     <select class="srch-in" id="qAsk" onchange="chkRsn()">
       <option value="">Выберите вопрос про эту очередь...</option>
       <option value="1">Почему очередь отключена, хотя по графику должна быть включена?</option>
+      <option value="2">Почему для этой очереди нету графика?</option>
     </select>
   </div>
   <div class="srch-ans ans-unk hid" id="qAns">Неизвестно</div>
@@ -280,6 +281,11 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
     <div class="adm-top" style="margin-top:4px">
       <span class="adm-lbl">🔒 Причина отключения очереди:</span>
       <button class="rst-btn" onclick="resetAllRsn()">🧹 Сбросить все</button>
+<div class="ap-row" style="margin-top:4px">
+  <span>Резервная линия для:</span><select class="ap-sel" id="resQ" onchange="syncResSel()"></select>
+  <span>→ на:</span><select class="ap-sel" id="resTarget" onchange="setAdmRes()"></select>
+  <button class="rst-btn" onclick="resetAllRes()">Сбросить резерв</button>
+</div>
     </div>
     <select class="srch-in" id="admQ" onchange="syncAdmSel()"></select>
     <select class="srch-in" id="admR" onchange="setAdmRsn()">
@@ -330,6 +336,8 @@ function buildTablesAndBlocks(){
   let g1="";for(let i=1;i<=(isHome?9:24);i++)g1+="<div class='gi' onclick='bclk(this)'>ГВО "+i+"</div>";
   document.getElementById('gvo').innerHTML=g1;
   document.getElementById('admQ').innerHTML=qs.map(q=>"<option value='"+q+"'>Очередь "+q+"</option>").join("")+"<option value='ALL'>Все очереди сразу</option>";
+document.getElementById('resQ').innerHTML=ALL_Q.map(q=>"<option value='"+q+"'>Очередь "+q+"</option>").join("")+"<option value='ALL'>Все очереди сразу</option>";
+document.getElementById('resTarget').innerHTML="<option value='0'>Нет графика (без резерва)</option>"+ALL_Q.map(q=>"<option value='"+q+"'>К очереди "+q+"</option>").join("");
   const geoWrap=document.getElementById('tb2').parentElement;
 const geoTitle=document.getElementById('st2').previousElementSibling;
 document.getElementById('tb2').classList.toggle('hid',isHome);
@@ -552,7 +560,8 @@ document.getElementById('gBest').textContent=gBest;
 function togGame(){document.getElementById('gameArea').classList.toggle('hid');}
 function startGame(){gScore=0;document.getElementById('gScore').textContent='0';clearInterval(gInt);const cs=document.querySelectorAll('#gameGrid .gcell');gInt=setInterval(()=>{cs.forEach(x=>{x.classList.remove('lit');x.textContent='🔌';});gLit=Math.floor(Math.random()*12);cs[gLit].classList.add('lit');cs[gLit].textContent='💡';},750);}
 function getRsnText(r,q){return r==="1"?"Эта очередь была отключена из-за резкого напряжения":r==="2"?"Эта очередь была отключена из-за того, что по этой очереди не пишут новости, поэтому её резко отключили":r==="3"?"Очередь "+q+" сразу включить не получается из-за того, что когда она включается, по ней сразу начинаются новости, поэтому её сложно включить — идет сразу резкое напряжение":"";}
-let qReasons={};const prevB={tb1:new Set(),tb2:new Set()},turnedOn={tb1:{},tb2:{}};
+let qReasons={},qReserves={};
+const prevB={tb1:new Set(),tb2:new Set()},turnedOn={tb1:{},tb2:{}};
 const wr=document.getElementById('wr'),bP=document.getElementById('bP'),bB=document.getElementById('bB'),bA=document.getElementById('bA'),bE=document.getElementById('bE'),admRsn=document.getElementById('admRsn');
 document.getElementById('admQ').innerHTML=ALL_Q.map(q=>"<option value='"+q+"'>Очередь "+q+"</option>").join("")+"<option value='ALL'>Все очереди сразу</option>";
 function togThm(){let d=document.body.classList.toggle('dark');document.getElementById('thmBtn').textContent=d?"☀️ Светлая":"🌙 Темная";localStorage.setItem('gt',d?'1':'0');}
@@ -582,7 +591,10 @@ function syncAdmSel(){let q=document.getElementById('admQ').value;document.getEl
 function setAdmRsn(){let q=document.getElementById('admQ').value,r=document.getElementById('admR').value;if(q==='ALL'){ALL_Q.forEach(x=>{if(r==='0')delete qReasons[x];else qReasons[x]=r;});}else{if(r==='0')delete qReasons[q];else qReasons[q]=r;}chkRsn();svH();}
 function resetAllRsn(){qReasons={};document.getElementById('admR').value="0";chkRsn();svH();}
 function clearAllTables(){if(!confirm("Очистить график на выбранный день?"))return;resetGridVisuals();svH();upd();}
-function chkRsn(){let q=document.getElementById('qIn').value.trim().replace(',','.'),ask=document.getElementById('qAsk').value,ans=document.getElementById('qAns');if(!q||!ask){ans.classList.add('hid');return;}ans.classList.remove('hid');let r=qReasons[q],txt=getRsnText(r,q);ans.textContent=txt||"Неизвестно";ans.className=txt?"srch-ans ans-red":"srch-ans ans-unk";}
+function chkRsn(){let q=document.getElementById('qIn').value.trim().replace(',','.'),ask=document.getElementById('qAsk').value,ans=document.getElementById('qAns');if(!q||!ask||ask==="0"){ans.classList.add('hid');return;}ans.classList.remove('hid');if(ask==="2"){let res=qReserves[q];ans.textContent=res?"Эта очередь переключена на РЕЗЕРВНУЮ линию (к очереди "+res+")":"Для этой очереди просто нету графика";ans.className=res?"srch-ans rsn-red":"srch-ans unk";return;}let r=qReasons[q],txt=getRsnText(r,q);ans.textContent=txt||"Неизвестно";ans.className=txt?"srch-ans rsn-red":"srch-ans unk";}
+function syncResSel(){let q=document.getElementById('resQ').value;document.getElementById('resTarget').value=(q!=='ALL'&&qReserves[q])?qReserves[q]:"0";}
+function setAdmRes(){let q=document.getElementById('resQ').value,t=document.getElementById('resTarget').value;if(q==='ALL')ALL_Q.forEach(x=>{if(t==='0')delete qReserves[x];else qReserves[x]=t;});else{if(t==='0')delete qReserves[q];else qReserves[q]=t;}chkRsn();svH();}
+function resetAllRes(){qReserves={};document.getElementById('resTarget').value="0";chkRsn();svH();}
 function setT(t){tl=t;bP.classList.toggle('act',t==='paint');bB.classList.toggle('act',t==='blink');if(t==='blink'){au=0;updA();svH();}}
 function togA(){au=!au;updA();if(au)setT('paint');svH();}
 function updA(){bA.textContent=au?"⏱ Авто: ВКЛ":"⏱ Авто: ВЫКЛ";bA.classList.toggle('auto',au);}
@@ -592,7 +604,7 @@ function dayKey(){const d=new Date();d.setDate(d.getDate()+curDay);return (isHom
 let yelCfg={on:0,mode:'both',q:''},spdCfg={val:1,mode:'all',q:''};
 function saveExtra(){
   yelCfg.on=document.getElementById('yelOn').checked?1:0;yelCfg.mode=document.getElementById('yelMode').value;yelCfg.q=document.getElementById('yelQ').value.replace(/[_|]/g,'').trim();
-  spdCfg.val=parseFloat(document.getElementById('spdVal').value)||1;spdCfg.mode=document.getElementById('spdMode').value;spdCfg.q=document.getElementById('spdQ').value.replace(/[_|]/g,'').trim();
+  spdCfg.val=parseFloat(document.getElementById('spdVal').value)||1;spdCfg.mode=document.getElementById('spdMode').value;spdCfg.q=document.getElementById('spdQ').value.replace(/[_|]/g,'').trim();е
   svH();upd();
 }
 function syncExtraUi(){
@@ -606,11 +618,14 @@ function getCode(){
   let rs=ALL_Q.map(q=>qReasons[q]||'0').join('');
   let tbStr=tbCfg.on+'+'+tbCfg.s+'+'+tbCfg.e+'+'+tbCfg.mask+'+'+tbCfg.q;
   let exStr=yelCfg.on+'+'+yelCfg.mode+'+'+yelCfg.q+'+'+spdCfg.val+'+'+spdCfg.mode+'+'+spdCfg.q;
-  return (au?'1':'0')+'_'+cs+'_'+bs+'_'+rs+'_'+siteMode+'_'+evtMode+'_'+tbStr+'_'+exStr;
+  let resStr=ALL_Q.map(q=>qReserves[q]||'0').join('-');
+return (au?'1':'0')+'_'+cs+'_'+bs+'_'+rs+'_'+siteMode+'_'+evtMode+'_'+tbStr+'_'+exStr+'_'+resStr;
 }
 function applyCode(h){
   if(!h||!h.includes('_')){resetGridVisuals();upd();return;}
-  let [a,cs,bs,rs,sm,em,tbs,exs]=h.split('_');au=(a==='1');updA();siteMode=(sm==='1'||sm==='2')?sm:"0";evtMode=em||"0";document.getElementById('siteSt').value=siteMode;
+  let [a,cs,bs,rs,sm,em,tbs,exs,ress]=h.split('_');
+qReserves={};if(ress){let rp=ress.split('-');ALL_Q.forEach((q,i)=>{if(rp[i]&&rp[i]!=='0')qReserves[q]=rp[i];});}
+au=(a==='1');updA();siteMode=(sm==='1'||sm==='2')?sm:"0";evtMode=em||"0";document.getElementById('siteSt').value=siteMode;
   if(tbs&&tbs.includes('+')){let p=tbs.split('+');tbCfg={on:p[0]==='1'?1:0,s:parseInt(p[1]||'26',10),e:parseInt(p[2]||'32',10),mask:p[3]||'111111',q:p[4]||''};}
   if(exs&&exs.includes('+')){let x=exs.split('+');yelCfg={on:x[0]==='1'?1:0,mode:x[1]||'both',q:x[2]||''};spdCfg={val:parseFloat(x[3]||'1')||1,mode:x[4]||'all',q:x[5]||''};}
   syncTbUi();syncExtraUi();
