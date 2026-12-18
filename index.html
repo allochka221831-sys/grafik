@@ -601,7 +601,6 @@ function updA(){bA.textContent=au?"⏱ Авто: ВКЛ":"⏱ Авто: ВЫКЛ
 function cclk(c){if(!ed)return;if(tl==='paint'){let m=c.classList.contains('mb');c.className=c.classList.contains('green')?'ghost':c.classList.contains('ghost')?'yellow':c.classList.contains('yellow')?'light-red':c.classList.contains('light-red')?'red':c.classList.contains('red')?'dark-red':'green';if(m)c.classList.add('mb');}else c.classList.toggle('mb');svH();updDispTip();}
 function bClk(e){if(ed){if(tl==='paint')e.classList.toggle('off');else e.classList.toggle('mb');svH();}}
 function dayKey(){const d=new Date();d.setDate(d.getDate()+curDay);return (isHome?'home_':'')+'d_'+d.getFullYear()+'_'+String(d.getMonth()+1).padStart(2,'0')+'_'+String(d.getDate()).padStart(2,'0');}
-let yelCfg={on:0,mode:'both',q:''},spdCfg={val:1,mode:'all',q:''};
 function saveExtra(){
   yelCfg.on=document.getElementById('yelOn').checked?1:0;yelCfg.mode=document.getElementById('yelMode').value;yelCfg.q=document.getElementById('yelQ').value.replace(/[_|]/g,'').trim();
   spdCfg.val=parseFloat(document.getElementById('spdVal').value)||1;spdCfg.mode=document.getElementById('spdMode').value;spdCfg.q=document.getElementById('spdQ').value.replace(/[_|]/g,'').trim();е
