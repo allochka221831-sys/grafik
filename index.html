@@ -3,78 +3,114 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>График отключений электроэнергии (ГПО / ГЕО)</title>
+<title>График отключений</title>
 <style>
   :root {
-    --bg: #f0f2f5; --card: #ffffff; --text: #1c1e21; --border: #ccd0d5;
-    --header-bg: #2c3e50; --header-text: #ffffff; --cell-border: #bdc3c7;
-    --btn-bg: #e4e6eb; --btn-text: #050505; --accent: #2980b9;
+    --bg: #f4f6f9; --card: #ffffff; --text: #1c1e21; --border: #dce1e7;
+    --cell-border: #e0e0e0; --btn-bg: #ffffff; --btn-text: #333333; --accent: #2980b9;
   }
   body.dark {
     --bg: #121212; --card: #1e1e1e; --text: #e4e6eb; --border: #3a3b3c;
-    --header-bg: #18191a; --header-text: #e4e6eb; --cell-border: #444;
-    --btn-bg: #3a3b3c; --btn-text: #e4e6eb;
+    --cell-border: #383838; --btn-bg: #2c2d2e; --btn-text: #e4e6eb;
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 10px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 0; padding: 14px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background: var(--bg); color: var(--text); transition: background 0.2s, color 0.2s;
   }
-  .container { max-width: 1450px; margin: 0 auto; position: relative; z-index: 2; }
+  .container { max-width: 1280px; margin: 0 auto; position: relative; z-index: 2; }
   #fx-canvas { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1; }
   body.fx-eco { filter: brightness(0.88) sepia(0.15); }
   body.fx-warm { background: #fff8e7; }
   body.dark.fx-warm { background: #261f18; }
-  .top-bar {
-    background: var(--header-bg); color: var(--header-text); padding: 12px 16px; border-radius: 10px;
+
+  /* Верхняя шапка как на скриншоте */
+  .header-row {
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-    margin-bottom: 12px; user-select: none;
+    margin-bottom: 12px;
   }
-  .top-bar h1 { margin: 0; font-size: 18px; cursor: pointer; }
-  .top-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .header-left { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .title-block h1 { margin: 0; font-size: 20px; font-weight: 700; cursor: pointer; }
+  .title-block small { display: block; font-size: 11px; color: #7f8c8d; }
+  .badge-gpo {
+    background: #2980b9; color: #fff; font-weight: 700; font-size: 12px;
+    padding: 4px 10px; border-radius: 6px;
+  }
   button, select, input {
-    font-family: inherit; font-size: 13px; padding: 6px 10px; border-radius: 6px;
+    font-family: inherit; font-size: 12px; padding: 6px 11px; border-radius: 6px;
     border: 1px solid var(--border); background: var(--btn-bg); color: var(--btn-text); cursor: pointer;
   }
   input[type="text"], input[type="time"], select { background: var(--card); color: var(--text); cursor: auto; }
-  button:hover { opacity: 0.88; }
-  button.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
-  .days-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-  .day-btn { flex: 1; min-width: 135px; text-align: center; padding: 8px; font-weight: 500; }
+  button:hover { opacity: 0.9; }
+  .btn-teal { background: #20a89e; color: #fff; border: none; font-weight: 600; }
+  .btn-green { background: #27ae60; color: #fff; border: none; font-weight: 600; }
+  .btn-dark-edit { background: #2c3e50; color: #fff; border: none; font-weight: 600; }
+  .clock-box {
+    background: var(--card); border: 1px solid var(--border); padding: 6px 12px;
+    border-radius: 6px; font-size: 12px; font-weight: 600;
+  }
+
+  /* Вкладки 5 дней */
+  .days-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .day-btn { padding: 6px 12px; font-weight: 500; background: var(--card); }
+  .day-btn.active { background: #2980b9; color: #fff; border-color: #2980b9; font-weight: 600; }
+
+  /* Легенда */
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; align-items: center; }
+  .leg-item {
+    display: flex; align-items: center; gap: 5px; font-size: 11px; cursor: pointer;
+    padding: 2px 5px; border-radius: 4px;
+  }
+  .leg-item.selected-brush { outline: 2px solid #2980b9; font-weight: 700; background: var(--card); }
+  .leg-box { width: 13px; height: 13px; border-radius: 3px; border: 1px solid rgba(0,0,0,0.2); flex-shrink: 0; }
+
+  /* Статус и уведомления */
   .status-banner {
-    background: var(--card); border-left: 5px solid var(--accent); padding: 10px 14px;
-    border-radius: 8px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); font-size: 14px; line-height: 1.45;
+    background: var(--card); border-left: 4px solid #2980b9; padding: 8px 12px;
+    border-radius: 6px; margin-bottom: 10px; font-size: 13px; line-height: 1.4;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
   }
   .green-toast {
-    background: #d4edda; color: #155724; border-left: 5px solid #28a745;
-    padding: 8px 12px; border-radius: 6px; margin-bottom: 10px; font-weight: 600;
+    background: #d4edda; color: #155724; border-left: 4px solid #28a745;
+    padding: 7px 12px; border-radius: 6px; margin-bottom: 8px; font-size: 13px; font-weight: 600;
   }
-  .card {
-    background: var(--card); border-radius: 10px; padding: 12px;
-    margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+
+  /* Поиск очереди */
+  .search-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; margin-bottom: 14px; max-width: 520px;
   }
-  .card h2 { margin: 0 0 10px 0; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
-  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 6px; }
-  table.grid-table { border-collapse: collapse; width: 100%; min-width: 1150px; table-layout: fixed; }
-  table.grid-table th, table.grid-table td {
-    border: 1px solid var(--cell-border); text-align: center; padding: 0; height: 30px; font-size: 11px; user-select: none;
+  .search-card input, .search-card select { width: 100%; margin-bottom: 6px; }
+  .search-res { margin-top: 6px; padding: 8px; border-radius: 6px; background: var(--bg); font-size: 12px; font-weight: 600; display: none; }
+
+  /* Вертикальная таблица как у Николаевоблэнерго */
+  .tables-flex { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .table-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; overflow-x: auto; box-shadow: 0 1px 3px rgba(0,0,0,0.05);
   }
-  table.grid-table th.q-col, table.grid-table td.q-col {
-    width: 48px; position: sticky; left: 0; z-index: 3; background: var(--card); font-weight: 700; font-size: 12px;
+  .table-card h3 { margin: 0 0 8px 0; font-size: 14px; }
+  table.niko-table { border-collapse: collapse; font-size: 11px; }
+  table.niko-table th, table.niko-table td {
+    border: 1px solid var(--cell-border); text-align: center; padding: 0; height: 22px; user-select: none;
   }
-  table.grid-table th.time-th {
-    writing-mode: vertical-rl; transform: rotate(180deg); height: 68px; font-size: 10px; padding: 2px 0; background: var(--bg);
+  table.niko-table th.time-col, table.niko-table td.time-col {
+    width: 78px; background: var(--bg); font-weight: 600; font-size: 10px; padding: 0 4px; white-space: nowrap;
   }
-  .slot-cell { cursor: pointer; font-weight: 600; font-size: 9px; color: rgba(0,0,0,0.55); }
-  .slot-cell:hover { outline: 2px solid #000; z-index: 2; position: relative; }
+  table.niko-table th.q-head { width: 32px; background: var(--bg); font-weight: 700; }
+  .slot-cell { width: 32px; cursor: pointer; font-size: 9px; font-weight: 600; color: rgba(0,0,0,0.65); }
+  .slot-cell:hover { outline: 2px solid #000; position: relative; z-index: 2; }
+
+  /* Цвета (0..7) */
   .st-0 { background-color: #2ecc71; }
   .st-1 { background-color: #1e8449; color: #fff !important; }
-  .st-2 { background-color: #f8f9fa; color: #555 !important; }
+  .st-2 { background-color: #f8f9fa; color: #666 !important; }
   .st-3 { background-color: #f1c40f; }
   .st-4 { background-color: #ff8a80; }
   .st-5 { background-color: #ff5252; }
   .st-6 { background-color: #8b0000; color: #fff !important; }
   .st-7 { background-color: #2980b9; color: #fff !important; }
+
   @keyframes pulseBlue {
     0%, 100% { background-color: #2980b9; color: #fff; }
     50% { background-color: #85c1e9; color: #000; }
@@ -83,579 +119,98 @@
     animation-name: pulseBlue; animation-duration: var(--blink-dur, 1s);
     animation-iteration-count: infinite; animation-timing-function: ease-in-out;
   }
-  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .leg-item {
-    display: flex; align-items: center; gap: 6px; padding: 5px 9px;
-    border-radius: 6px; border: 1px solid var(--border); font-size: 12px; cursor: pointer;
-  }
-  .leg-item.selected-brush { outline: 3px solid var(--accent); font-weight: 700; }
-  .leg-box { width: 18px; height: 18px; border-radius: 4px; border: 1px solid #888; flex-shrink: 0; }
-  .emerg-section { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; }
-  .emerg-box { border: 1px solid var(--border); border-radius: 8px; padding: 8px; background: var(--bg); }
-  .emerg-box h4 { margin: 0 0 6px 0; font-size: 13px; }
-  .emerg-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+
+  /* Аварийные блоки под ГПО */
+  .emerg-wrap { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; max-width: 480px; }
+  .emerg-box { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 7px; }
+  .emerg-box h4 { margin: 0 0 5px 0; font-size: 12px; }
+  .emerg-grid { display: flex; flex-wrap: wrap; gap: 4px; }
   .emerg-btn {
-    padding: 5px 8px; border-radius: 5px; border: 1px solid #999;
-    font-size: 11px; font-weight: 600; cursor: pointer; min-width: 54px; text-align: center;
+    padding: 4px 7px; border-radius: 4px; border: 1px solid #999;
+    font-size: 10px; font-weight: 700; cursor: pointer; min-width: 48px; text-align: center;
   }
-  .search-box { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .search-res { margin-top: 10px; padding: 10px; border-radius: 6px; background: var(--bg); font-weight: 600; display: none; }
+
+  /* Админ-панель */
   #admin-panel {
-    display: none; border: 2px solid var(--accent); background: var(--card);
-    padding: 14px; border-radius: 10px; margin-bottom: 14px;
+    display: none; border: 2px solid #2980b9; background: var(--card);
+    padding: 12px; border-radius: 8px; margin-bottom: 14px;
   }
-  .admin-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .admin-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); }
   .admin-row:last-child { border-bottom: none; }
-  .admin-title { font-weight: 700; font-size: 13px; min-width: 160px; }
+  .admin-title { font-weight: 700; font-size: 12px; min-width: 145px; }
+
+  /* Блокировка и мини-игра */
   #lock-overlay {
     display: none; position: fixed; inset: 0; background: rgba(15,20,25,0.96);
     color: #fff; z-index: 9999; flex-direction: column; justify-content: center;
     align-items: center; text-align: center; padding: 20px;
   }
+  .game-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; margin-top: 16px; max-width: 480px;
+  }
   #game-area {
-    position: relative; height: 180px; background: #18191a; border-radius: 8px;
-    overflow: hidden; margin-top: 8px; border: 1px solid var(--border);
+    position: relative; height: 140px; background: #18191a; border-radius: 6px;
+    overflow: hidden; margin-top: 6px;
   }
   #bulb-btn {
-    position: absolute; font-size: 28px; cursor: pointer; user-select: none;
-    transition: top 0.15s, left 0.15s; background: none; border: none; padding: 0;
+    position: absolute; font-size: 26px; cursor: pointer; user-select: none;
+    background: none; border: none; padding: 0;
   }
 </style>
 </head>
-<body>
-<canvas id="fx-canvas"></canvas>
-
-<div id="lock-overlay">
-  <h1 id="lock-title" style="font-size:28px; margin-bottom:10px;">🛠️ Ведутся технические работы</h1>
-  <p id="lock-desc" style="max-width:500px; opacity:0.85;">График временно недоступен. Пожалуйста, зайдите позже.</p>
-  <button onclick="promptAdmin()" style="margin-top:20px; background:#2980b9; color:#fff;">Вход для владельца</button>
-</div>
-
-<div class="container">
-  <div class="top-bar">
-    <h1 id="main-title" title="5 кликов для входа в панель владельца">⚡ График отключений электроэнергии</h1>
-    <div class="top-controls">
-      <button id="mode-toggle-btn" onclick="toggleSiteMode()">🌐 График для канала</button>
-      <button onclick="toggleTheme()">🌙 Тема</button>
-      <span id="clock-display" style="font-weight:700; font-size:14px; padding:0 6px;">00:00:00</span>
-    </div>
-  </div>
-
-  <div class="days-bar" id="days-bar"></div>
-  <div id="green-toast-box"></div>
-  <div class="status-banner" id="status-banner">Загрузка статуса очередей...</div>
-
-  <div id="admin-panel">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <strong style="font-size:16px; color:var(--accent);">⚙️ Панель владельца</strong>
-      <button onclick="closeAdmin()">✖ Закрыть панель</button>
-    </div>
-
-    <div class="admin-row">
-      <span class="admin-title">Инструменты:</span>
-      <button id="btn-paint" onclick="togglePaintMode()">🖌️ Красить: ВЫКЛ</button>
-      <button id="btn-blink-manual" onclick="toggleManualBlink()">🔵 Мигание: ВЫКЛ</button>
-      <button id="btn-auto" onclick="toggleAutoMode()">💡 Авто: ВКЛ</button>
-      <button onclick="clearCurrentDay()">🗑️ Очистить день</button>
-      <button onclick="copyFamilyLink()">🔗 Ссылка для семьи</button>
-      <button onclick="saveToFirebase(true)" style="background:#27ae60; color:#fff;">☁️ Сохранить в облако</button>
-    </div>
-    <div class="admin-row">
-      <span class="admin-title">⏱️ Мигание по времени:</span>
-      <label><input type="checkbox" id="tb-enabled" onchange="saveAdminSettings()"> Вкл</label>
-      <span>с</span> <input type="time" id="tb-start" value="00:00" onchange="saveAdminSettings()">
-      <span>до</span> <input type="time" id="tb-end" value="23:59" onchange="saveAdminSettings()">
-      <label><input type="checkbox" id="tb-gpo" checked onchange="saveAdminSettings()"> ГПО</label>
-      <label><input type="checkbox" id="tb-geo" checked onchange="saveAdminSettings()"> ГЕО</label>
-      <label><input type="checkbox" id="tb-gvo" onchange="saveAdminSettings()"> ГВО</label>
-      <label><input type="checkbox" id="tb-gko" onchange="saveAdminSettings()"> ГКО</label>
-      <label><input type="checkbox" id="tb-gao" onchange="saveAdminSettings()"> ГАО</label>
-      <label><input type="checkbox" id="tb-sgao" onchange="saveAdminSettings()"> СГАО</label>
-      <input type="text" id="tb-queues" placeholder="Очереди (напр. 1.1, 2.2 или пусто=все)" style="width:220px;" onchange="saveAdminSettings()">
-    </div>
-
-    <div class="admin-row">
-      <span class="admin-title">🟡 Жёлтые & Скорость:</span>
-      <label><input type="checkbox" id="yb-gpo" onchange="saveAdminSettings()"> Мигать жёлтыми (ГПО)</label>
-      <label><input type="checkbox" id="yb-geo" onchange="saveAdminSettings()"> Мигать жёлтыми (ГЕО)</label>
-      <input type="text" id="yb-queues" placeholder="Жёлтые очереди (напр. 3.1, 4.2)" style="width:190px;" onchange="saveAdminSettings()">
-      <span>Скорость:</span>
-      <select id="blink-speed" onchange="saveAdminSettings()">
-        <option value="0.1">0.1x</option>
-        <option value="0.25">0.25x</option>
-        <option value="0.5">0.5x</option>
-        <option value="1" selected>1x</option>
-        <option value="1.5">1.5x</option>
-        <option value="2">2x</option>
-        <option value="3">3x</option>
-        <option value="4">4x</option>
-        <option value="5">5x</option>
-        <option value="6">6x</option>
-      </select>
-      <input type="text" id="speed-target" placeholder="Скорость для (пусто=все, или 1.1, ГВО)" style="width:210px;" onchange="saveAdminSettings()">
-    </div>
-
-    <div class="admin-row">
-      <span class="admin-title">❓ Ответы для поиска:</span>
-      <span>Очередь:</span>
-      <select id="adm-q-select" onchange="loadQueueReasonsToUI()"></select>
-      <span>Причина (Вопрос 1):</span>
-      <select id="adm-reason-1" onchange="saveQueueReasons()">
-        <option value="Неизвестно">Неизвестно</option>
-        <option value="1. Резкое напряжение">1. Резкое напряжение</option>
-        <option value="2. Не пишут новости по очереди">2. Не пишут новости по очереди</option>
-        <option value="3. Резервная линия">3. Резервная линия</option>
-        <option value="4. Внеплановое отключение">4. Внеплановое отключение</option>
-      </select>
-      <span>Резервная (Вопрос 2):</span>
-      <select id="adm-reserve-q" onchange="saveQueueReasons()"></select>
-      <button onclick="applyReserveToAll()">Применить резерв ко всем</button>
-    </div>
-
-    <div class="admin-row">
-      <span class="admin-title">🌐 Доступ & События:</span>
-      <select id="site-status" onchange="saveAdminSettings()">
-        <option value="open">✅ Сайт открыт</option>
-        <option value="tech">🛠️ Тех. работы</option>
-        <option value="closed">🔒 Закрыть сайт</option>
-      </select>
-      <span>Событие:</span>
-      <select id="site-event" onchange="saveAdminSettings()">
-        <option value="none">Без события</option>
-        <option value="snow">❄️ Снег</option>
-        <option value="leaves">🍂 Листопад</option>
-        <option value="spring">🌱 Весна</option>
-        <option value="eco">🔋 Бережный режим</option>
-        <option value="bonus">🎁 Бонусный час</option>
-        <option value="newyear">🎄 Новый год</option>
-        <option value="storm">⛈️ Гроза</option>
-        <option value="sakura">🌸 Сакура</option>
-        <option value="warm">☀️ Тепло</option>
-        <option value="rain">🌧️ Дождь</option>
-        <option value="stars">✨ Звёзды</option>
-        <option value="matrix">💻 Матрица</option>
-        <option value="concert">🎵 Концерт</option>
-      </select>
-    </div>
-
-    <div class="admin-row" style="background:rgba(41,128,185,0.08); padding:10px; border-radius:8px;">
-      <span class="admin-title">🤖 Умный диспетчер:</span>
-      <select id="sd-table">
-        <option value="gpo">Таблица ГПО</option>
-        <option value="geo">Таблица ГЕО</option>
-      </select>
-      <select id="sd-color">
-        <option value="5">Красный (Добавленное)</option>
-        <option value="4">Светло-красный (Запланированное)</option>
-        <option value="6">Тёмно-красный (100% откл.)</option>
-        <option value="3">Жёлтый (Возможное)</option>
-        <option value="0">Зелёный (Без отключения)</option>
-      </select>
-      <select id="sd-cmd">
-        <option value="+1">+1 очередь</option>
-        <option value="+2">+2 очереди</option>
-        <option value="+3">+3 очереди</option>
-        <option value="+4">+4 очереди</option>
-        <option value="+5">+5 очередей</option>
-        <option value="+6">+6 очередей</option>
-        <option value="-1">-1 очередь (снять)</option>
-        <option value="-2">-2 очереди (снять)</option>
-        <option value="-3">-3 очереди (снять)</option>
-        <option value="-4">-4 очереди (снять)</option>
-        <option value="-5">-5 очередей (снять)</option>
-        <option value="-6">-6 очередей (снять)</option>
-        <option value="hold1">Держать 1 очередь</option>
-        <option value="hold2">Держать 2 очереди</option>
-        <option value="hold3">Держать 3 очереди</option>
-        <option value="hold4">Держать 4 очереди</option>
-        <option value="hold5">Держать 5 очередей</option>
-        <option value="hold6">Держать 6 очередей</option>
-        <option value="hold7">Держать 7 очередей</option>
-        <option value="hold8">Держать 8 очередей</option>
-        <option value="hold9">Держать 9 очередей</option>
-        <option value="hold10">Держать 10 очередей</option>
-        <option value="hold11">Держать 11 очередей</option>
-      </select>
-      <span>С:</span> <input type="time" id="sd-start" value="18:00">
-      <span>Длительность:</span>
-      <select id="sd-dur">
-        <option value="1">30 мин</option>
-        <option value="2">1 ч</option>
-        <option value="3">1 ч 30 мин</option>
-        <option value="4" selected>2 ч</option>
-        <option value="5">2 ч 30 мин</option>
-        <option value="6">3 ч</option>
-        <option value="7">3 ч 30 мин</option>
-        <option value="8">4 ч</option>
-        <option value="10">5 ч</option>
-        <option value="12">6 ч</option>
-        <option value="14">7 ч</option>
-        <option value="16">8 ч</option>
-        <option value="18">9 ч</option>
-        <option value="20">10 ч</option>
-        <option value="22">11 ч</option>
-        <option value="24">12 ч</option>
-      </select>
-      <button onclick="runSmartDispatcher()" style="background:#2980b9; color:#fff; font-weight:600;">⚡ Выполнить</button>
-      <button onclick="undoSmartDispatcher()">↩️ Отменить</button>
-      <div id="sd-hint" style="width:100%; font-size:12px; margin-top:4px; color:var(--accent);"></div>
-    </div>
-  </div>
-  <div class="card">
-    <h2>🔍 Проверка своей очереди</h2>
-    <div class="search-box">
-      <input type="text" id="user-q-input" placeholder="Введите очередь (напр. 1.1)" style="width:190px;">
-      <select id="user-q-question">
-        <option value="q1">Почему очередь отключена, хотя по графику должна быть включена?</option>
-        <option value="q2">Почему для этой очереди нету графика?</option>
-      </select>
-      <button onclick="checkUserQueue()" class="active">Узнать ответ</button>
-    </div>
+    <select id="user-q-question" onchange="checkUserQueue()">
+      <option value="">Выберите вопрос про эту очередь...</option>
+      <option value="q1">Почему очередь отключена, хотя по графику должна быть включена?</option>
+      <option value="q2">Почему для этой очереди нету графика?</option>
+    </select>
     <div id="user-q-result" class="search-res"></div>
   </div>
 
-  <div class="card">
-    <h2><span>📊 График почасовых отключений (ГПО)</span></h2>
-    <div class="table-wrap">
-      <table class="grid-table" id="table-gpo"></table>
+  <!-- Вертикальные таблицы ГПО и ГЕО (как у Николаевоблэнерго) -->
+  <div class="tables-flex">
+    <div class="table-card">
+      <h3>📊 График почасовых отключений (ГПО)</h3>
+      <table class="niko-table" id="table-gpo"></table>
+
+      <!-- Аварийные блоки под ГПО -->
+      <div class="emerg-wrap">
+        <div class="emerg-box">
+          <h4>⚠️ ГВО</h4>
+          <div class="emerg-grid" id="block-gvo"></div>
+        </div>
+        <div class="emerg-box">
+          <h4>🚨 ГКО</h4>
+          <div class="emerg-grid" id="block-gko"></div>
+        </div>
+        <div class="emerg-box">
+          <h4>⚡ ГАО</h4>
+          <div class="emerg-grid" id="block-gao"></div>
+        </div>
+        <div class="emerg-box">
+          <h4>🛑 СГАО</h4>
+          <div class="emerg-grid" id="block-sgao"></div>
+        </div>
+      </div>
     </div>
 
-    <div class="emerg-section">
-      <div class="emerg-box">
-        <h4>⚠️ ГВО (График временных отключений)</h4>
-        <div class="emerg-grid" id="block-gvo"></div>
-      </div>
-      <div class="emerg-box">
-        <h4>🚨 ГКО</h4>
-        <div class="emerg-grid" id="block-gko"></div>
-      </div>
-      <div class="emerg-box">
-        <h4>⚡ ГАО (Аварийные)</h4>
-        <div class="emerg-grid" id="block-gao"></div>
-      </div>
-      <div class="emerg-box">
-        <h4>🛑 СГАО (Спец. аварийные)</h4>
-        <div class="emerg-grid" id="block-sgao"></div>
-      </div>
-    </div>
-
-    <div class="legend" id="legend-box"></div>
-  </div>
-
-  <div class="card" id="geo-card">
-    <h2><span>📉 График ежедневных/ограничительных отключений (ГЕО)</span></h2>
-    <div class="table-wrap">
-      <table class="grid-table" id="table-geo"></table>
+    <div class="table-card" id="geo-card">
+      <h3>📉 График ежедневных отключений (ГЕО)</h3>
+      <table class="niko-table" id="table-geo"></table>
     </div>
   </div>
 
-  <div class="card">
-    <h2>
-      <span>💡 Мини-игра без света: Поймай лампочку</span>
-      <span style="font-size:13px;">Счёт: <b id="game-score">0</b> | Рекорд: <b id="game-best">0</b></span>
-    </h2>
+  <!-- Мини-игра -->
+  <div class="game-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; font-size:13px;">
+      <strong>💡 Мини-игра без света: Поймай лампочку</strong>
+      <span>Счёт: <b id="game-score">0</b> | Рекорд: <b id="game-best">0</b></span>
+    </div>
     <div id="game-area">
       <button id="bulb-btn" onclick="catchBulb()">💡</button>
     </div>
   </div>
 </div>
-<script>
-const FIREBASE_URL = "https://firebaseio.com"; // Вставьте свой полный URL проекта Firebase
-const ALL_QUEUES = new Array("1.1","1.2","2.1","2.2","3.1","3.2","4.1","4.2","5.1","5.2","6.1","6.2");
-const HOME_QUEUES = new Array("1.1","1.2","2.1","2.2","3.1","3.2","4.1","4.2");
-const SLOTS_COUNT = 48;
-
-const isOffStatus = st => st === 4 || st === 5 || st === 6 || st === 7;
-const isOnStatus = st => st === 0 || st === 1 || st === 2;
-const isBlinkableStatus = st => st === 3 || st === 4 || st === 5 || st === 6 || st === 7;
-
-const LEGEND_ITEMS = new Array(
-  { id: 0, cls: "st-0", label: "Без отключения" },
-  { id: 1, cls: "st-1", label: "100% без отключения" },
-  { id: 2, cls: "st-2", label: "Призрак (Отключения нет, но при нагрузке станет светло-красным)" },
-  { id: 3, cls: "st-3", label: "Возможное включение/отключение" },
-  { id: 4, cls: "st-4", label: "Запланированное отключение" },
-  { id: 5, cls: "st-5", label: "Добавленное отключение" },
-  { id: 6, cls: "st-6", label: "100% отключение (о включении и речи не идет)" },
-  { id: 7, cls: "st-7", label: "Очередь отключена (текущий слот отключения)" }
-);
-
-let siteMode = "channel";
-let selectedDayOffset = 0;
-let isAdmin = false;
-let paintMode = false;
-let manualBlinkMode = false;
-let autoMode = true;
-let selectedBrush = 4;
-let titleClickCount = 0;
-let undoBackup = null;
-let recentlyTurnedOn = {};
-
-let dayData = createEmptyDayData();
-let globalSettings = {
-  tbEnabled: false, tbStart: "00:00", tbEnd: "23:59",
-  tbGpo: true, tbGeo: true, tbGvo: false, tbGko: false, tbGao: false, tbSgao: false, tbQueues: "",
-  ybGpo: false, ybGeo: false, ybQueues: "",
-  blinkSpeed: "1", speedTarget: "",
-  siteStatus: "open", siteEvent: "none",
-  reasons: {}, allReserve: ""
-};
-
-function createEmptyDayData() {
-  const gpo = {}, geo = {};
-  ALL_QUEUES.forEach(q => {
-    gpo[q] = Array(SLOTS_COUNT).fill(0);
-    geo[q] = Array(SLOTS_COUNT).fill(0);
-  });
-  return {
-    gpo, geo,
-    gvo: Array(24).fill(0),
-    gko: Array(3).fill(0),
-    gao: Array(2).fill(0),
-    sgao: Array(1).fill(0)
-  };
-}
-
-function getDateKey(offset) {
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-
-function getFormattedDate(offset) {
-  const d = new Date();
-  d.setDate(d.getDate() + offset);
-  return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
-}
-
-function renderDaysBar() {
-  const labels = new Array(
-    { off: -2, name: "📅 Позавчера" },
-    { off: -1, name: "📅 Вчера" },
-    { off: 0,  name: "📅 Сегодня" },
-    { off: 1,  name: "📅 Завтра" },
-    { off: 2,  name: "📅 Послезавтра" }
-  );
-  const bar = document.getElementById("days-bar");
-  bar.innerHTML = "";
-  labels.forEach(item => {
-    const btn = document.createElement("button");
-    btn.className = "day-btn" + (selectedDayOffset === item.off ? " active" : "");
-    btn.textContent = `${item.name} (${getFormattedDate(item.off)})`;
-    btn.onclick = () => selectDay(item.off);
-    bar.appendChild(btn);
-  });
-}
-
-async function selectDay(offset) {
-  selectedDayOffset = offset;
-  renderDaysBar();
-  await loadDayData();
-  renderAll();
-}
-
-function getStoragePrefix() {
-  return siteMode === "home" ? "home_" : "";
-}
-
-async function loadDayData() {
-  const key = `${getStoragePrefix()}schedule_${getDateKey(selectedDayOffset)}`;
-  let loaded = null;
-  try {
-    if (FIREBASE_URL && FIREBASE_URL !== "https://firebaseio.com") {
-      const res = await fetch(`${FIREBASE_URL}/${key}.json`);
-      if (res.ok) loaded = await res.json();
-    }
-  } catch (e) {}
-
-  if (!loaded) {
-    const raw = localStorage.getItem(key);
-    if (raw) loaded = JSON.parse(raw);
-  }
-
-  dayData = createEmptyDayData();
-  if (loaded) {
-    ALL_QUEUES.forEach(q => {
-      if (loaded.gpo && Array.isArray(loaded.gpo[q])) dayData.gpo[q] = loaded.gpo[q];
-      if (loaded.geo && Array.isArray(loaded.geo[q])) dayData.geo[q] = loaded.geo[q];
-    });
-    if (Array.isArray(loaded.gvo)) dayData.gvo = loaded.gvo;
-    if (Array.isArray(loaded.gko)) dayData.gko = loaded.gko;
-    if (Array.isArray(loaded.gao)) dayData.gao = loaded.gao;
-    if (Array.isArray(loaded.sgao)) dayData.sgao = loaded.sgao;
-  }
-}
-
-async function saveToFirebase(notify = false) {
-  const key = `${getStoragePrefix()}schedule_${getDateKey(selectedDayOffset)}`;
-  localStorage.setItem(key, JSON.stringify(dayData));
-  localStorage.setItem(`${getStoragePrefix()}settings`, JSON.stringify(globalSettings));
-
-  try {
-    if (FIREBASE_URL && FIREBASE_URL !== "https://firebaseio.com") {
-      await fetch(`${FIREBASE_URL}/${key}.json`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(dayData)
-      });
-      await fetch(`${FIREBASE_URL}/${getStoragePrefix()}settings.json`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(globalSettings)
-      });
-    }
-    if (notify) alert("✅ Данные успешно сохранены!");
-  } catch (e) {
-    if (notify) alert("⚠️ Сохранено локально (проверьте ссылку Firebase).");
-  }
-}
-
-async function loadSettings() {
-  const sKey = `${getStoragePrefix()}settings`;
-  let loaded = null;
-  try {
-    if (FIREBASE_URL && FIREBASE_URL !== "https://firebaseio.com") {
-      const res = await fetch(`${FIREBASE_URL}/${sKey}.json`);
-      if (res.ok) loaded = await res.json();
-    }
-  } catch (e) {}
-
-  if (!loaded) {
-    const raw = localStorage.getItem(sKey);
-    if (raw) loaded = JSON.parse(raw);
-  }
-  if (loaded) Object.assign(globalSettings, loaded);
-  syncSettingsToUI();
-}
-
-function getSlotLabel(idx) {
-  const h1 = String(Math.floor(idx / 2)).padStart(2, "0");
-  const m1 = idx % 2 === 0 ? "00" : "30";
-  const next = idx + 1;
-  const h2 = String(Math.floor(next / 2)).padStart(2, "0");
-  const m2 = next % 2 === 0 ? "00" : "30";
-  return `${h1}:${m1}-${h2}:${m2}`;
-}
-
-function renderLegend() {
-  const box = document.getElementById("legend-box");
-  box.innerHTML = "";
-  LEGEND_ITEMS.forEach(item => {
-    const div = document.createElement("div");
-    div.className = "leg-item" + (selectedBrush === item.id && paintMode ? " selected-brush" : "");
-    div.innerHTML = `<span class="leg-box ${item.cls}"></span><span>${item.label}</span>`;
-    div.onclick = () => {
-      if (!isAdmin) return;
-      selectedBrush = item.id;
-      paintMode = true;
-      updateAdminButtons();
-      renderLegend();
-    };
-    box.appendChild(div);
-  });
-}
-
-function buildGridTable(tableId, type) {
-  const table = document.getElementById(tableId);
-  table.innerHTML = "";
-  const queues = siteMode === "home" ? HOME_QUEUES : ALL_QUEUES;
-
-  const thead = document.createElement("thead");
-  const trHead = document.createElement("tr");
-  const thCorner = document.createElement("th");
-  thCorner.className = "q-col";
-  thCorner.textContent = "Очередь";
-  trHead.appendChild(thCorner);
-
-  for (let i = 0; i < SLOTS_COUNT; i++) {
-    const th = document.createElement("th");
-    th.className = "time-th";
-    th.textContent = getSlotLabel(i);
-    trHead.appendChild(th);
-  }
-  thead.appendChild(trHead);
-  table.appendChild(thead);
-
-  const tbody = document.createElement("tbody");
-  queues.forEach(q => {
-    const tr = document.createElement("tr");
-    const tdQ = document.createElement("td");
-    tdQ.className = "q-col";
-    tdQ.textContent = q;
-    tr.appendChild(tdQ);
-
-    for (let i = 0; i < SLOTS_COUNT; i++) {
-      const td = document.createElement("td");
-      const val = dayData[type][q][i] || 0;
-      td.className = `slot-cell st-${val}`;
-      td.textContent = q;
-      td.dataset.type = type;
-      td.dataset.q = q;
-      td.dataset.slot = i;
-      td.onclick = () => handleCellClick(type, q, i);
-      tr.appendChild(td);
-    }
-    tbody.appendChild(tr);
-  });
-  table.appendChild(tbody);
-}
-
-function renderEmergencyBlocks() {
-  const gvoCount = siteMode === "home" ? 9 : 24;
-  renderEmergGroup("block-gvo", "gvo", "ГВО", gvoCount);
-  renderEmergGroup("block-gko", "gko", "ГКО", 3);
-  renderEmergGroup("block-gao", "gao", "ГАО", 2);
-  renderEmergGroup("block-sgao", "sgao", "СГАО", 1);
-}
-
-function renderEmergGroup(containerId, key, prefix, count) {
-  const wrap = document.getElementById(containerId);
-  wrap.innerHTML = "";
-  for (let i = 0; i < count; i++) {
-    const btn = document.createElement("div");
-    const st = dayData[key][i] || 0;
-    btn.className = `emerg-btn st-${st}`;
-    btn.dataset.ekey = key;
-    btn.dataset.eidx = i;
-    btn.textContent = count === 1 ? prefix : `${prefix} ${i + 1}`;
-    btn.onclick = () => {
-      if (!isAdmin) return;
-      if (paintMode) {
-        dayData[key][i] = selectedBrush;
-      } else {
-        dayData[key][i] = dayData[key][i] === 7 ? 0 : 7;
-      }
-      renderEmergencyBlocks();
-      applyBlinkingLogic();
-      saveToFirebase(false);
-    };
-    wrap.appendChild(btn);
-  }
-}
-
-function handleCellClick(type, q, slot) {
-  if (!isAdmin) return;
-  if (paintMode) {
-    dayData[type][q][slot] = selectedBrush;
-  } else if (manualBlinkMode) {
-    dayData[type][q][slot] = dayData[type][q][slot] === 7 ? 0 : 7;
-  } else {
-    dayData[type][q][slot] = ((dayData[type][q][slot] || 0) + 1) % 8;
-  }
-  renderAll();
-  saveToFirebase(false);
-}
-
-function renderAll() {
-  document.getElementById("geo-card").style.display = siteMode === "home" ? "none" : "block";
-  document.getElementById("mode-toggle-btn").textContent =
-    siteMode === "home" ? "🏠 График для дома" : "🌐 График для канала";
-
-  buildGridTable("table-gpo", "gpo");
-  if (siteMode !== "home") buildGridTable("table-geo", "geo");
-  renderEmergencyBlocks();
-  renderLegend();
-  applyBlinkingLogic();
   updateStatusBanner();
   updateSmartDispatcherHint();
 }
@@ -777,7 +332,7 @@ function updateStatusBanner() {
   toastBox.innerHTML = toastsHtml;
 
   if (selectedDayOffset !== 0) {
-    banner.innerHTML = `📅 Вы просматриваете расписание на <b>${getFormattedDate(selectedDayOffset)}</b>. Текущий онлайн-расчёт работает на вкладке «Сегодня».`;
+    banner.innerHTML = `📅 Вы просматриваете график на <b>${getFormattedDate(selectedDayOffset)}</b>. Текущий расчёт активен на вкладке «Сегодня».`;
     return;
   }
 
@@ -822,6 +377,11 @@ function checkUserQueue() {
   const q = document.getElementById("user-q-input").value.trim();
   const question = document.getElementById("user-q-question").value;
   const resBox = document.getElementById("user-q-result");
+
+  if (!q || !question) {
+    resBox.style.display = "none";
+    return;
+  }
   resBox.style.display = "block";
 
   if (!ALL_QUEUES.includes(q)) {
