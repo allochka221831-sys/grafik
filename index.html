@@ -622,7 +622,8 @@ let cs=[...document.querySelectorAll('td:not(.tc)')].map(c=>((c.classList.contai
   let tbStr=tbCfg.on+'+'+tbCfg.s+'+'+tbCfg.e+'+'+tbCfg.mask+'+'+tbCfg.q;
   let exStr=yelCfg.on+'+'+yelCfg.mode+'+'+yelCfg.q+'+'+spdCfg.val+'+'+spdCfg.mode+'+'+spdCfg.q;
   let resStr=ALL_Q.map(q=>qReserves[q]||'0').join('-');
-  return (au?'1':'0')+'_'+cs+'_'+bs+'_'+rs+'_'+siteMode+'_'+evtMode+'_'+tbStr+'_'+exStr+'_'+resStr;
+  function getCode(){
+return (au?'1':'0')+'_'+cs+'_'+bs+'_'+rs+'_'+siteMode+'_'+evtMode+'_'+tbStr+'_'+exStr+'_'+resStr;
 }
 function applyCode(h){
   if(!h||!h.includes('_')){resetGridVisuals();upd();return;}
@@ -646,8 +647,7 @@ function copyLink(){let l=location.origin+location.pathname;if(navigator.clipboa
 function shC(){let b=document.getElementById('famBtn');b.textContent="✅ Скопировано!";setTimeout(()=>{b.textContent="🔗 Ссылка для семьи";},2500);}
 function getRow(tb,s){return tb.querySelector('tr.s'+s);}
 function isOff(c){return c&&(c.classList.contains('red')||c.classList.contains('light-red')||c.classList.contains('yellow')||c.classList.contains('dark-red'));}
-function updStatus(tbId,stId,cur,remMin,nowMs){
- function updStatus(tbId,stId,cur,remMin,nowMs){ 
+function updStatus(tbId,stId,cur,remMin,nowMs){ 
 if(curDay!==0){document.getElementById(stId).innerHTML="";return;}
   const tb=document.getElementById(tbId),curB=new Set();
   tb.querySelectorAll('td.bn').forEach(c=>curB.add(c.textContent.trim()));
