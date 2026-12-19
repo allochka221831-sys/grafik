@@ -532,7 +532,7 @@ function undoAutoPaint(){if(apBackup){applyCode(apBackup);svH();document.getElem
 function applyEvt(){
   const bar=document.getElementById('evtBar'),sel=document.getElementById('evtSel'),fx=document.getElementById('fxLayer');
   if(sel)sel.value=evtMode;bar.className='evt-bar hid';fx.classList.remove('concert-on');clearInterval(fxTimer);fx.innerHTML='';
-  let chars=[],spd=550,bolt=false;
+  let chars=new Array(),spd=550,bolt=false;
   if(evtMode==="1")chars=["❄️"];
   else if(evtMode==="2")chars=["🍂","🍁"];
   else if(evtMode==="3")chars=["✨","🎆","🎇"];
