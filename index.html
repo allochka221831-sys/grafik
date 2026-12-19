@@ -129,8 +129,8 @@ if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then
 <div class="evt-bar hid" id="evtBar"></div>
 <div class="leg">
   <div class="li"><div class="box green"></div> Без отключения</div>
-<div class="li"><div class="lb dark-green"></div>100% без отключения</div>
-<div class="li"><div class="lb ghost"></div>Призрак (Отключения по этому цвету нет, НО если надо будет снять нагрузку, то эти квадратики поменяются на светло-красный)</div>
+<div class="li"><div class="box dark-green"></div>100% без отключения</div>
+<div class="li"><div class="box ghost"></div>Призрак (Отключения по этому цвету нет, НО если надо будет снять нагрузку, то эти квадратики поменяются на светло-красный)</div>
   <div class="li"><div class="box yellow"></div> Возможное включение/отключение</div>
   <div class="li"><div class="box light-red"></div> Запланированное отключение</div>
   <div class="li"><div class="box red"></div> Добавленное отключение</div>
@@ -604,7 +604,6 @@ function setT(t){tl=t;bP.classList.toggle('act',t==='paint');bB.classList.toggle
 function togA(){au=!au;updA();if(au)setT('paint');svH();}
 function updA(){bA.textContent=au?"⏱ Авто: ВКЛ":"⏱ Авто: ВЫКЛ";bA.classList.toggle('auto',au);}
 function cclk(c){if(!ed)return;if(tl==='paint'){let m=c.classList.contains('mb');c.className=c.classList.contains('green')?'dark-green':c.classList.contains('dark-green')?'ghost':c.classList.contains('ghost')?'yellow':c.classList.contains('yellow')?'light-red':c.classList.contains('light-red')?'red':c.classList.contains('red')?'dark-red':'green';if(m)c.classList.add('mb');}else c.classList.toggle('mb');svH();updDispTip();}
-('ghost')?'yellow':c.classList.contains('yellow')?'light-red':c.classList.contains('light-red')?'red':c.classList.contains('red')?'dark-red':'green';if(m)c.classList.add('mb');}else c.classList.toggle('mb');svH();updDispTip();}
 function bclk(c){if(!ed)return;if(tl==='paint')c.classList.toggle('off');else c.classList.toggle('mb');svH();}
 function dayKey(){const d=new Date();d.setDate(d.getDate()+curDay);return (isHome?'home_':'')+'d_'+d.getFullYear()+'_'+String(d.getMonth()+1).padStart(2,'0')+'_'+String(d.getDate()).padStart(2,'0');}
 let yelCfg={on:0,mode:'both',q:''},spdCfg={val:1,mode:'all',q:''};
