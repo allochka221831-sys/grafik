@@ -623,6 +623,12 @@ let cs=[...document.querySelectorAll('td:not(.tc)')].map(c=>((c.classList.contai
   let exStr=yelCfg.on+'+'+yelCfg.mode+'+'+yelCfg.q+'+'+spdCfg.val+'+'+spdCfg.mode+'+'+spdCfg.q;
   let resStr=ALL_Q.map(q=>qReserves[q]||'0').join('-');
   function getCode(){
+  let cs=[...document.querySelectorAll('td:not(.tc)')].map(c=>((c.classList.contains('yellow')?1:c.classList.contains('light-red')?2:c.classList.contains('red')?3:c.classList.contains('dark-red')?4:c.classList.contains('ghost')?5:c.classList.contains('dark-green')?6:0)+(c.classList.contains('mb')?7:0)).toString(16)).join('');
+  let bs=[...document.querySelectorAll('.gi,.ki,.ai,.si')].map(b=>(b.classList.contains('off')?1:0)+(b.classList.contains('mb')?2:0)).join('');
+  let rs=ALL_Q.map(q=>qReasons[q]||'0').join('');
+  let tbStr=tbCfg.on+'+'+tbCfg.s+'+'+tbCfg.e+'+'+tbCfg.mask+'+'+tbCfg.q;
+  let exStr=yelCfg.on+'+'+yelCfg.mode+'+'+yelCfg.q+'+'+spdCfg.val+'+'+spdCfg.mode+'+'+spdCfg.q;
+  let resStr=ALL_Q.map(q=>qReserves[q]||'0').join('-');
 return (au?'1':'0')+'_'+cs+'_'+bs+'_'+rs+'_'+siteMode+'_'+evtMode+'_'+tbStr+'_'+exStr+'_'+resStr;
 }
 function applyCode(h){
