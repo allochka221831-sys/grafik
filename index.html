@@ -512,7 +512,7 @@ function saveTomorrowCarry(tomCarry){
     });
     let newCs=[...tmp.querySelectorAll('td:not(.tc)')].map(c=>(c.classList.contains('yellow')?1:c.classList.contains('light-red')?2:c.classList.contains('red')?3:c.classList.contains('dark-red')?4:0)+(c.classList.contains('mb')?5:0)).join('');
     let curParts=getCode().split('_');
-    let tomCode='1_'+newCs+'_'+curParts[2]+'_000000000000_'+curParts[4]+'_'+curParts[5]+'_'+(curParts[6]||'');
+    let tomCode='1_'+newCs+'_'+curParts[2]+'_000000000000_'+curParts[4]+'_'+curParts[5]+'_'+(curParts[6]||');
     try{localStorage.setItem('gpo_saved_'+tKey,tomCode);}catch(e){}
     fetch('https://'+host+'/'+tKey+'.json',{method:'PUT',body:JSON.stringify(tomCode)});
   });
