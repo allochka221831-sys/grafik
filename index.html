@@ -367,7 +367,7 @@ document.getElementById('tab2').textContent="📅 Послезавтра ("+fmtD
 function showOwnerBtns(){isOwner=true;try{localStorage.setItem('gpo_owner','1');}catch(e){}['famBtn','bE','ownLockBtn'].forEach(i=>document.getElementById(i).classList.remove('hid'));}
 if(isOwner)showOwnerBtns();
 function tapSecret(){taps++;clearTimeout(tapT);tapT=setTimeout(()=>{taps=0;},1500);if(taps>=5){taps=0;showOwnerBtns();}}
-(function fillApTimes(){
+function fillApTimes(){
   let opts="";
   for(let s=0;s<=48;s++){let hh=String(Math.floor(s/2)).padStart(2,'0'),mm=s%2?"30":"00";opts+="<option value='"+s+"'>"+hh+":"+mm+"</option>";}
   ['apGpoS','apGpoE','apGeoS','apGeoE','tbS','tbE'].forEach(id=>document.getElementById(id).innerHTML=opts);
