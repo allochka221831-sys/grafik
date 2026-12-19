@@ -647,7 +647,8 @@ function shC(){let b=document.getElementById('famBtn');b.textContent="✅ Ско
 function getRow(tb,s){return tb.querySelector('tr.s'+s);}
 function isOff(c){return c&&(c.classList.contains('red')||c.classList.contains('light-red')||c.classList.contains('yellow')||c.classList.contains('dark-red'));}
 function updStatus(tbId,stId,cur,remMin,nowMs){
-  if(curDay!==0){document.getElementById(stId).innerHTML="";return;}
+ function updStatus(tbId,stId,cur,remMin,nowMs){ 
+if(curDay!==0){document.getElementById(stId).innerHTML="";return;}
   const tb=document.getElementById(tbId),curB=new Set();
   tb.querySelectorAll('td.bn').forEach(c=>curB.add(c.textContent.trim()));
   if(!ed){prevB[tbId].forEach(q=>{if(!curB.has(q))turnedOn[tbId][q]=nowMs+300000;});curB.forEach(q=>delete turnedOn[tbId][q]);}
