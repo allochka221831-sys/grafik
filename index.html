@@ -378,7 +378,7 @@ function fillApTimes(){
   for(let d=1;d<=24;d++){let h=Math.floor(d/2),m=d%2?"30":"00";dOpts+="<option value='"+d+"'>"+(h>0?h+" ч ":"")+(d%2||h===0?m+" мин":"")+"</option>";}
   ['apDurMin','apDurMax'].forEach(id=>document.getElementById(id).innerHTML=dOpts);
   document.getElementById('apDurMin').value="2";document.getElementById('apDurMax').value="5";
-function syncTbUi(){
+}function syncTbUi(){
   document.getElementById('tbOn').checked=!!tbCfg.on;
   document.getElementById('tbS').value=String(tbCfg.s);
   document.getElementById('tbE').value=String(tbCfg.e);
