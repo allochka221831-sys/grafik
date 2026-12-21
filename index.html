@@ -333,12 +333,12 @@ let ed=0,tl='paint',au=1,siteMode="0",evtMode="0",taps=0,tapT=null,curDay=0,fxTi
 let tbCfg={on:0,s:26,e:32,mask:"111111",q:""};
 const ALL_Q=["1.1","1.2","2.1","2.2","3.1","3.2","4.1","4.2","5.1","5.2","6.1","6.2"];
 let isHome=false;
-const HOME_Q=["1.1","1.2","2.1","2.2","3.1","3.2","4.1","4.2","5.1","5.2"];
+const HOME_Q=["1.1","1.2","2.1","2.2","3.1","3.2","4.1","4.2","5.1","5.2","6.1"];
 function getCurQ(){return isHome?HOME_Q:ALL_Q;}
 function buildTablesAndBlocks(){
   const qs=getCurQ();
   mkT('tb1',qs);mkT('tb2',ALL_Q);
-  let g1="";for(let i=1;i<=(isHome?11:24);i++)g1+="<div class='gi' onclick='bclk(this)'>ГВО "+i+"</div>";
+  let g1="";for(let i=1;i<=(isHome?12:24);i++)g1+="<div class='gi' onclick='bclk(this)'>ГВО "+i+"</div>";
   document.getElementById('gvo').innerHTML=g1;
   document.getElementById('admQ').innerHTML=qs.map(q=>"<option value='"+q+"'>Очередь "+q+"</option>").join("")+"<option value='ALL'>Все очереди сразу</option>";
 document.getElementById('resQ').innerHTML=qs.map(q=>"<option value='"+q+"'>Очередь "+q+"</option>").join("")+"<option value='ALL'>Все очереди сразу</option>";
