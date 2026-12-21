@@ -366,7 +366,7 @@ document.getElementById('tab_1').textContent="📅 Вчера ("+fmtD(-1)+")";
 document.getElementById('tab0').textContent="📅 Сегодня ("+fmtD(0)+")";
 document.getElementById('tab1').textContent="📅 Завтра ("+fmtD(1)+")";
 document.getElementById('tab2').textContent="📅 Послезавтра ("+fmtD(2)+")";
-function showOwnerBtns(){isOwner=true;try{localStorage.setItem('gpo_owner','1');}catch(e){}['famBtn','bE'.forEach(i=>document.getElementById(i).classList.remove('hid'));}
+function showOwnerBtns(){isOwner=true;try{localStorage.setItem('gpo_owner','1');}catch(e){}['famBtn','bE','ownLockBtn'.forEach(i=>document.getElementById(i).classList.remove('hid'));}
 if(isOwner)showOwnerBtns();
 function tapSecret(){taps++;clearTimeout(tapT);tapT=setTimeout(()=>{taps=0;},1500);if(taps>=5){taps=0;showOwnerBtns();}}
 function fillApTimes(){
