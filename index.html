@@ -572,7 +572,7 @@ function startGame(){gScore=0;document.getElementById('gScore').textContent='0';
 function getRsnText(r,q){return r==="1"?"Эта очередь была отключена из-за резкого напряжения":r==="2"?"Эта очередь была отключена из-за того, что по этой очереди не пишут новости, поэтому её резко отключили":r==="3"?"Очередь "+q+" сразу включить не получается из-за того, что когда она включается, по ней сразу начинаются новости, поэтому её сложно включить — идет сразу резкое напряжение":"";}
 let qReasons={},qReserves={};
 const prevB={tb1:new Set(),tb2:new Set()},turnedOn={tb1:{},tb2:{}};
-const wr=document.getElementById('wr'),bP=document.getElementById('bP'),bB=document.getElementById('bB'),bA=document.getElementById('bA'),bE=document.getElementById('bE'),admRsn=document.getElementById('admRsn');
+const wr=document.getElementById('wr'),bP=document.getElementById('bP'),bB=document.getElementById('bB'),bA=document.getElementById('bA'),bE=document.getElementById('be'),admRsn=document.getElementById('admRsn');
 document.getElementById('admQ').innerHTML=ALL_Q.map(q=>"<option value='"+q+"'>Очередь "+q+"</option>").join("")+"<option value='ALL'>Все очереди сразу</option>";
 function togThm(){let d=document.body.classList.toggle('dark');document.getElementById('thmBtn').textContent=d?"☀️ Светлая":"🌙 Темная";localStorage.setItem('gt',d?'1':'0');}
 if(localStorage.getItem('gt')==='1'){document.body.classList.add('dark');document.getElementById('thmBtn').textContent="☀️ Светлая";}
